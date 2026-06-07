@@ -89,15 +89,20 @@ function candidatos(asignacion, { soloHombres = false, soloNombrados = false } =
 }
 
 function smmPorTipo(tipo) {
+    const soloHombres = tipo === 'Discurso';
+    const filtroSexo  = soloHombres ? `AND p.sexo = 'H'` : '';
+    // La última participación se mide sobre CUALQUIER parte SMM (discursante o ayudante)
+    // así no se repite a nadie en partes distintas la misma semana
     const rows = db.prepare(`
         SELECT p.id, p.nombre, MAX(h.fecha) as ultima
         FROM participantes p
         JOIN capacidades c ON c.participante_id = p.id AND c.asignacion = 'Seamos Mejores Maestros' AND c.aprobado = 1
-        LEFT JOIN historico h ON h.participante_id = p.id AND h.asignacion_tipo LIKE ?
-        WHERE p.disponible = 1
+        LEFT JOIN historico h ON h.participante_id = p.id
+            AND (h.asignacion_tipo LIKE '% - Discursante' OR h.asignacion_tipo LIKE '% - Ayudante')
+        WHERE p.disponible = 1 ${filtroSexo}
         GROUP BY p.id
         ORDER BY ultima ASC, p.nombre ASC
-    `).all(`${tipo}%`);
+    `).all();
     return rows.map(r => ({ ...r, tiempoStr: etiquetaTiempo(r.ultima) }));
 }
 
@@ -328,17 +333,18 @@ app.get('/exportar/:fecha', (req, res) => {
 // API: candidatos SMM dinámicos según tipo de parte
 app.get('/api/smm-candidatos/:tipo', (req, res) => {
     const tipo        = decodeURIComponent(req.params.tipo);
-    const soloHombres = tipo === 'Discurso'; // Discurso estudiantil = solo varones
+    const soloHombres = tipo === 'Discurso';
     const filtroSexo  = soloHombres ? `AND p.sexo = 'H'` : '';
     const rows = db.prepare(`
         SELECT p.id, p.nombre, MAX(h.fecha) as ultima
         FROM participantes p
         JOIN capacidades c ON c.participante_id = p.id AND c.asignacion = 'Seamos Mejores Maestros' AND c.aprobado = 1
-        LEFT JOIN historico h ON h.participante_id = p.id AND h.asignacion_tipo LIKE ?
+        LEFT JOIN historico h ON h.participante_id = p.id
+            AND (h.asignacion_tipo LIKE '% - Discursante' OR h.asignacion_tipo LIKE '% - Ayudante')
         WHERE p.disponible = 1 ${filtroSexo}
         GROUP BY p.id
         ORDER BY ultima ASC, p.nombre ASC
-    `).all(`${tipo}%`);
+    `).all();
     res.json(rows.map(r => ({ id: r.id, nombre: r.nombre, tiempoStr: etiquetaTiempo(r.ultima) })));
 });
 
