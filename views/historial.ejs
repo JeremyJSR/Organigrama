@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de Organigramas</title>
+    <style>
+        :root { --primary:#007bff; --light:#f8f9fa; --tesoros:#2A6B77; --smm:#9B6D17; --nvc:#942926; }
+        * { box-sizing: border-box; }
+        body { font-family:'Segoe UI',sans-serif; margin:0; background:#f0f2f5; color:#333; }
+        nav { position:sticky; top:0; z-index:200; background:white; display:flex; gap:12px;
+              padding:12px 30px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        nav a { padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:bold;
+                font-size:0.88em; background:var(--light); color:#555; border:1px solid #ddd; }
+        nav a.active, nav a:hover { background:var(--primary); color:white; border-color:var(--primary); }
+        .page { max-width:860px; margin:0 auto; padding:30px 20px 60px; }
+        h1 { color:#2c3e50; font-size:1.2em; border-bottom:2px solid var(--primary);
+             padding-bottom:10px; margin-bottom:24px; }
+
+        .semana { background:white; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.07);
+                  margin-bottom:20px; overflow:hidden; }
+        .semana-head { display:flex; align-items:center; gap:0; border-bottom:1px solid #f0f0f0; }
+        .semana-fecha { background:var(--primary); color:white; padding:14px 20px;
+                        display:flex; flex-direction:column; align-items:center; min-width:80px; }
+        .semana-fecha .dia  { font-size:1.8em; font-weight:bold; line-height:1; }
+        .semana-fecha .mes  { font-size:0.75em; text-transform:uppercase; letter-spacing:1px; }
+        .semana-fecha .anio { font-size:0.7em; opacity:0.8; }
+        .semana-head-info { flex:1; padding:10px 18px; font-size:0.85em; color:#777; }
+        .semana-head-btns { padding:10px 16px; display:flex; gap:8px; }
+        .btn { padding:6px 14px; border-radius:7px; border:none; cursor:pointer; font-size:0.82em;
+               font-weight:bold; text-decoration:none; display:inline-block; }
+        .btn-edit    { background:#6c757d; color:white; }
+        .btn-edit:hover { background:#5a6268; }
+        .btn-exp     { background:#28a745; color:white; }
+        .btn-exp:hover  { background:#218838; }
+        .btn-del     { background:#dc3545; color:white; }
+        .btn-del:hover  { background:#c82333; }
+        .btn-fecha   { background:#fff3cd; color:#856404; border:1px solid #ffc107; font-size:0.78em; }
+        .btn-fecha:hover { background:#ffc107; color:#212529; }
+
+        /* Modal cambiar fecha */
+        .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:500; align-items:center; justify-content:center; }
+        .modal-bg.abierto { display:flex; }
+        .modal { background:white; border-radius:12px; padding:28px; max-width:380px; width:90%; box-shadow:0 8px 30px rgba(0,0,0,0.2); }
+        .modal h3 { margin:0 0 16px; font-size:1em; color:#2c3e50; }
+        .modal input[type="date"] { width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; font-size:1em; margin-bottom:16px; }
+        .modal-btns { display:flex; gap:10px; justify-content:flex-end; }
+        .toast-err-hist { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; border-radius:8px;
+                          padding:12px 18px; margin-bottom:16px; font-size:0.88em; }
+
+        /* Cuerpo de partes */
+        .semana-body { display:grid; grid-template-columns:1fr 1fr; }
+        .grupo { padding:14px 18px; border-right:1px solid #f5f5f5; }
+        .grupo:last-child { border-right:none; }
+        .grupo-titulo { font-size:0.7em; font-weight:800; text-transform:uppercase;
+                        letter-spacing:0.8px; margin-bottom:10px; }
+        .gt-general { color:#555; }
+        .gt-tesoros { color:var(--tesoros); }
+        .gt-smm     { color:var(--smm); }
+        .gt-nvc     { color:var(--nvc); }
+
+        .parte { display:flex; justify-content:space-between; align-items:baseline;
+                 padding:4px 0; border-bottom:1px solid #f8f8f8; font-size:0.85em; }
+        .parte:last-child { border-bottom:none; }
+        .parte-label { color:#888; font-size:0.82em; max-width:45%; }
+        .parte-val   { font-weight:600; color:#2c3e50; text-align:right; max-width:55%; }
+        .parte-sub   { font-size:0.78em; color:#aaa; }
+
+        .empty { text-align:center; color:#aaa; padding:60px 20px; font-size:1em; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/organigrama">📋 Organigrama</a>
+    <a href="/historial" class="active">📅 Historial</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes">Lista</a>
+</nav>
+<!-- Modal cambiar fecha -->
+<div class="modal-bg" id="modalFecha">
+    <div class="modal">
+        <h3>📅 Cambiar fecha del organigrama</h3>
+        <form action="/historial/cambiar-fecha" method="POST">
+            <input type="hidden" name="fecha_antigua" id="fechaAntigua">
+            <input type="date" name="fecha_nueva" id="fechaNueva" required>
+            <div class="modal-btns">
+                <button type="button" class="btn btn-edit" onclick="cerrarModal()">Cancelar</button>
+                <button type="submit" class="btn btn-exp">Guardar nueva fecha</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="page">
+    <h1>📅 Organigramas guardados</h1>
+
+    <% if (typeof error_fecha !== 'undefined' && error_fecha) { %>
+    <div class="toast-err-hist">⚠ Ya existe un organigrama para esa fecha. Elige otra.</div>
+    <% } %>
+
+    <% if (semanas.length === 0) { %>
+        <div class="empty">Todavía no hay ningún organigrama guardado.</div>
+    <% } %>
+
+    <% semanas.forEach(s => {
+        const f    = new Date(s.fecha + 'T00:00:00');
+        const dia  = f.getDate();
+        const mes  = f.toLocaleDateString('es-ES', { month: 'short' });
+        const anio = f.getFullYear();
+
+        const general = s.partes.filter(p => p.sec === '');
+        const tesoros = s.partes.filter(p => p.sec === 'tesoros');
+        const smm     = s.partes.filter(p => p.sec === 'smm');
+        const nvc     = s.partes.filter(p => p.sec === 'nvc');
+    %>
+    <div class="semana">
+        <div class="semana-head">
+            <div class="semana-fecha">
+                <span class="dia"><%= dia %></span>
+                <span class="mes"><%= mes %></span>
+                <span class="anio"><%= anio %></span>
+            </div>
+            <div class="semana-head-info">
+                Reunión del <%= f.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }) %>
+            </div>
+            <div class="semana-head-btns">
+                <button class="btn btn-fecha" onclick="abrirModalFecha('<%= s.fecha %>')">📅 Fecha</button>
+                <a href="/historial/editar/<%= s.fecha %>" class="btn btn-edit">✏️ Editar</a>
+                <a href="/exportar/<%= s.fecha %>" class="btn btn-exp">📄 Exportar</a>
+                <form action="/historial/borrar/<%= s.fecha %>" method="POST" style="display:inline"
+                      onsubmit="return confirm('¿Borrar el organigrama del <%= s.fecha %>? Esto eliminará también el historial de esa semana.')">
+                    <button type="submit" class="btn btn-del">🗑</button>
+                </form>
+            </div>
+        </div>
+        <div class="semana-body">
+            <% if (general.length || tesoros.length) { %>
+            <div>
+                <% if (general.length) { %>
+                <div class="grupo">
+                    <div class="grupo-titulo gt-general">General</div>
+                    <% general.forEach(p => { %>
+                    <div class="parte">
+                        <span class="parte-label"><%= p.label %></span>
+                        <span class="parte-val"><%= p.val %></span>
+                    </div>
+                    <% }) %>
+                </div>
+                <% } %>
+                <% if (tesoros.length) { %>
+                <div class="grupo">
+                    <div class="grupo-titulo gt-tesoros">Tesoros de la Biblia</div>
+                    <% tesoros.forEach(p => { %>
+                    <div class="parte">
+                        <span class="parte-label"><%= p.label %></span>
+                        <span class="parte-val"><%= p.val %></span>
+                    </div>
+                    <% }) %>
+                </div>
+                <% } %>
+            </div>
+            <% } %>
+            <div>
+                <% if (smm.length) { %>
+                <div class="grupo">
+                    <div class="grupo-titulo gt-smm">Seamos Mejores Maestros</div>
+                    <% smm.forEach(p => { %>
+                    <div class="parte">
+                        <span class="parte-label"><%= p.label %></span>
+                        <span class="parte-val">
+                            <%= p.val %>
+                            <% if (p.sub) { %><br><span class="parte-sub">Ayud: <%= p.sub %></span><% } %>
+                        </span>
+                    </div>
+                    <% }) %>
+                </div>
+                <% } %>
+                <% if (nvc.length) { %>
+                <div class="grupo">
+                    <div class="grupo-titulo gt-nvc">Nuestra Vida Cristiana</div>
+                    <% nvc.forEach(p => { %>
+                    <div class="parte">
+                        <span class="parte-label"><%= p.label %></span>
+                        <span class="parte-val">
+                            <%= p.val %>
+                            <% if (p.sub) { %><br><span class="parte-sub">Lector: <%= p.sub %></span><% } %>
+                        </span>
+                    </div>
+                    <% }) %>
+                </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+    <% }) %>
+</div>
+<script>
+    function abrirModalFecha(fecha) {
+        document.getElementById('fechaAntigua').value = fecha;
+        document.getElementById('fechaNueva').value   = fecha;
+        document.getElementById('modalFecha').classList.add('abierto');
+    }
+    function cerrarModal() {
+        document.getElementById('modalFecha').classList.remove('abierto');
+    }
+    document.getElementById('modalFecha').addEventListener('click', e => {
+        if (e.target === e.currentTarget) cerrarModal();
+    });
+</script>
+</body>
+</html>

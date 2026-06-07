@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Exportar Hojas S-89 — <%= fechaStr %></title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        :root { --primary:#007bff; --light:#f8f9fa; }
+        * { box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; margin:0; background:#f0f2f5; color:#333; }
+        nav { position:sticky; top:0; z-index:200; background:white; display:flex; gap:12px;
+              padding:12px 30px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        nav a { padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:bold;
+                font-size:0.88em; background:var(--light); color:#555; border:1px solid #ddd; }
+        nav a:hover { background:var(--primary); color:white; border-color:var(--primary); }
+        .page { max-width:1000px; margin:0 auto; padding:30px 20px 60px; }
+        .cabecera { display:flex; align-items:center; justify-content:space-between;
+                    margin-bottom:28px; flex-wrap:wrap; gap:12px; }
+        .cabecera h1 { margin:0; font-size:1.15em; color:#2c3e50; }
+        .btn-exp-all { background:#28a745; color:white; border:none; padding:10px 22px;
+                       border-radius:8px; font-size:0.95em; font-weight:bold; cursor:pointer; }
+        .btn-exp-all:hover { background:#218838; }
+        .btn-exp-all:disabled { background:#aaa; cursor:not-allowed; }
+        .slips-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px,1fr)); gap:28px; }
+        .slip-wrap { display:flex; flex-direction:column; align-items:center; gap:10px; }
+        .btn-dl { background:var(--primary); color:white; border:none; padding:7px 18px;
+                  border-radius:7px; font-size:0.82em; font-weight:bold; cursor:pointer; }
+        .btn-dl:hover { background:#0056b3; }
+        .progreso { text-align:center; color:#555; font-size:0.9em; margin-top:16px; display:none; }
+        .empty { text-align:center; color:#aaa; padding:60px; font-size:1em; }
+
+        /* ── SLIP S-89 ─────────────────────────────────────── */
+        .slip {
+            background: white;
+            border: 1.5px solid #555;
+            padding: 22px 22px 16px;
+            width: 310px;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            color: #000;
+        }
+
+        /* Título */
+        .s-titulo {
+            font-size: 13.5px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            line-height: 1.35;
+            margin-bottom: 18px;
+            letter-spacing: 0.3px;
+        }
+
+        /* Campo en línea: "Nombre: [valor_______]" */
+        .s-campo {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 14px;
+            gap: 6px;
+        }
+        .s-label {
+            font-weight: 700;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+        .s-valor {
+            flex: 1;
+            background: transparent;
+            border-bottom: 1.5px dotted #888;
+            padding: 1px 5px 2px;
+            font-size: 12.5px;
+            min-height: 20px;
+            color: #555;
+        }
+
+        /* Sección "Se presentará en:" */
+        .s-sala-titulo {
+            font-weight: 700;
+            font-size: 13px;
+            margin: 16px 0 8px;
+        }
+        .s-sala-ops {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding-left: 4px;
+        }
+        .s-sala-op {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+        }
+        .s-box {
+            width: 13px;
+            height: 13px;
+            border: 1.5px solid #000;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 10px;
+            font-weight: bold;
+            background: white;
+        }
+        .s-box.marcado { background: #ddeef8; }
+
+        /* Nota */
+        .s-nota {
+            font-size: 10.5px;
+            margin-top: 16px;
+            line-height: 1.45;
+            text-align: justify;
+            border-top: 1px solid #aaa;
+            padding-top: 10px;
+            color: #000;
+        }
+        .s-ref {
+            font-size: 9.5px;
+            color: #555;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/organigrama">📋 Organigrama</a>
+    <a href="/historial">📅 Historial</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes">Lista</a>
+</nav>
+
+<div class="page">
+    <div class="cabecera">
+        <h1>📄 Hojas S-89 — <%= fechaStr %></h1>
+        <% if (slips.length > 0) { %>
+        <button class="btn-exp-all" onclick="exportarTodas()">⬇ Descargar todas las hojas</button>
+        <% } %>
+    </div>
+    <div class="progreso" id="progreso"></div>
+
+    <% if (slips.length === 0) { %>
+        <div class="empty">No hay asignaciones estudiantiles para esta semana.</div>
+    <% } else { %>
+    <div class="slips-grid">
+        <% slips.forEach((s, idx) => {
+            // Fecha en formato DD/MM/YYYY
+            const [anio,mes,dia] = fecha.split('-');
+            const fechaNum = `${dia}/${mes}/${anio}`;
+        %>
+        <div class="slip-wrap">
+            <div class="slip" id="slip-<%= idx %>">
+                <div class="s-titulo">
+                    Asignación para la Reunión<br>Vida y Ministerio Cristianos
+                </div>
+
+                <div class="s-campo">
+                    <span class="s-label">Nombre:</span>
+                    <span class="s-valor"><%= s.nombre %></span>
+                </div>
+
+                <div class="s-campo">
+                    <span class="s-label">Ayudante:</span>
+                    <span class="s-valor"><%= s.ayudante %></span>
+                </div>
+
+                <div class="s-campo">
+                    <span class="s-label">Fecha:</span>
+                    <span class="s-valor"><%= fechaNum %></span>
+                </div>
+
+                <div class="s-campo">
+                    <span class="s-label">Intervención núm.:</span>
+                    <span class="s-valor"><%= s.num %></span>
+                </div>
+
+                <div class="s-sala-titulo">Se presentará en:</div>
+                <div class="s-sala-ops">
+                    <div class="s-sala-op">
+                        <div class="s-box marcado">✓</div>
+                        <span>Sala principal</span>
+                    </div>
+                    <div class="s-sala-op">
+                        <div class="s-box"></div>
+                        <span>Sala auxiliar núm. 1</span>
+                    </div>
+                    <div class="s-sala-op">
+                        <div class="s-box"></div>
+                        <span>Sala auxiliar núm. 2</span>
+                    </div>
+                </div>
+
+                <div class="s-nota">
+                    <strong>Nota al estudiante:</strong> En la <em>Guía de actividades</em>
+                    encontrará la información que necesita para su intervención. Repase también
+                    las indicaciones que se describen en las <em>Instrucciones para la reunión
+                    Vida y Ministerio Cristianos</em> (S-38).
+                </div>
+                <div class="s-ref">S-89-S &nbsp; 11/23</div>
+            </div>
+            <button class="btn-dl" onclick="descargarUna(<%= idx %>, '<%= s.nombre.replace(/'/g,"\\'") %>')">
+                ⬇ Descargar
+            </button>
+        </div>
+        <% }) %>
+    </div>
+    <% } %>
+</div>
+
+<script>
+    async function capturar(id) {
+        const el = document.getElementById(`slip-${id}`);
+        return html2canvas(el, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
+    }
+
+    async function descargarUna(idx, nombre) {
+        const canvas = await capturar(idx);
+        const link   = document.createElement('a');
+        link.download = `S89_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`;
+        link.href    = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    async function exportarTodas() {
+        const btn  = document.querySelector('.btn-exp-all');
+        const prog = document.getElementById('progreso');
+        btn.disabled   = true;
+        prog.style.display = 'block';
+        const slips = document.querySelectorAll('.slip');
+        for (let i = 0; i < slips.length; i++) {
+            prog.textContent = `Generando imagen ${i+1} de ${slips.length}...`;
+            const nombre  = slips[i].querySelectorAll('.s-valor')[0].textContent.trim();
+            const canvas  = await capturar(i);
+            const link    = document.createElement('a');
+            link.download = `S89_${String(i+1).padStart(2,'0')}_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`;
+            link.href     = canvas.toDataURL('image/png');
+            link.click();
+            await new Promise(r => setTimeout(r, 700));
+        }
+        prog.textContent = `✔ ${slips.length} imágenes descargadas`;
+        btn.disabled = false;
+    }
+</script>
+</body>
+</html>

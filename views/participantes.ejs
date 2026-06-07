@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Participantes</title>
+    <style>
+        :root { --primary: #007bff; --light: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; color: #333; }
+        nav { position: sticky; top: 0; z-index: 200; background: white; display: flex; gap: 12px;
+              padding: 12px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        nav a { padding: 7px 16px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.88em; background: var(--light); color: #555; border: 1px solid #ddd; }
+        nav a.active, nav a:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-body { padding: 30px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); max-width: 960px; margin: auto; }
+        h2 { color: #2c3e50; margin: 0 0 12px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; font-size: 1.1em; }
+        h2.nd { border-color: #aaa; color: #777; }
+
+        .tabla-wrap { overflow-x: auto; margin-bottom: 30px; }
+        table { width: 100%; min-width: 700px; border-collapse: collapse; table-layout: fixed; }
+        col.c-nombre { width: 200px; }
+        col.c-sexo   { width: 60px;  }
+        col.c-caps   { width: 140px; }
+        col.c-notas  { width: 160px; }
+        col.c-disp   { width: 150px; }
+        col.c-acc    { width: 130px; }
+
+        th { background: var(--primary); color: white; padding: 11px 14px; text-align: left; font-size: 0.85em; white-space: nowrap; }
+        td { padding: 0 14px; height: 48px; border-bottom: 1px solid #eee; vertical-align: middle;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafafa; }
+        .seccion-nd .tabla-wrap { opacity: 0.72; }
+        .seccion-nd th { background: #6c757d; }
+
+        .sx { display: inline-flex; align-items: center; justify-content: center;
+              width: 26px; height: 26px; border-radius: 50%; font-weight: bold; font-size: 0.82em; }
+        .sx-h { background: #d4edda; color: #155724; }
+        .sx-m { background: #f8d7da; color: #7a1a2e; }
+
+        .caps-btn { background: none; border: 1px solid var(--primary); color: var(--primary);
+                    padding: 3px 9px; border-radius: 5px; font-size: 0.8em; font-weight: bold;
+                    cursor: pointer; white-space: nowrap; }
+        .caps-btn:hover, .caps-btn.activo { background: var(--primary); color: white; }
+
+        /* Panel flotante único, anclado al body */
+        #caps-panel { display: none; position: fixed; z-index: 999;
+                      background: white; border: 1px solid #ddd; border-radius: 10px;
+                      box-shadow: 0 8px 24px rgba(0,0,0,0.15); padding: 14px 18px;
+                      min-width: 220px; max-width: 300px; }
+        #caps-panel h4 { margin: 0 0 10px; font-size: 0.88em; color: #555; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+        #caps-panel ul { margin: 0; padding: 0; list-style: none; }
+        #caps-panel ul li { font-size: 0.85em; color: #333; padding: 4px 0; border-bottom: 1px solid #f5f5f5; }
+        #caps-panel ul li:last-child { border-bottom: none; }
+        #caps-panel ul li::before { content: '• '; color: var(--primary); font-weight: bold; }
+
+        .notas { font-size: 0.82em; color: #888; font-style: italic; }
+        .btn { padding: 4px 11px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8em; font-weight: bold;
+               text-decoration: none; display: inline-block; transition: 0.15s; white-space: nowrap; }
+        .btn-disp        { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .btn-disp:hover  { background: #c3e6cb; }
+        .btn-no-disp       { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .btn-no-disp:hover { background: #f5c6cb; }
+        .btn-edit        { background: #6c757d; color: white; }
+        .btn-edit:hover  { background: #5a6268; }
+        .btn-del         { background: #dc3545; color: white; }
+        .btn-del:hover   { background: #c82333; }
+        .acciones { display: flex; gap: 5px; }
+        form.inline { display: inline; }
+        .empty { color: #aaa; font-style: italic; padding: 14px; display: block; }
+        .buscador-wrap { margin-bottom: 20px; position: relative; display: inline-block; width: 280px; }
+        .buscador-wrap input { width: 100%; padding: 8px 14px 8px 34px; border: 1px solid #ddd;
+                               border-radius: 8px; font-size: 0.88em; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .buscador-wrap input:focus { border-color: var(--primary); outline: none; }
+        .buscador-wrap .ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+                              color: #aaa; pointer-events: none; font-size: 0.9em; }
+        tr.oculto-busqueda { display: none; }
+    </style>
+</head>
+<body>
+
+<!-- Panel flotante único para responsabilidades -->
+<div id="caps-panel">
+    <h4>Responsabilidades</h4>
+    <ul id="caps-lista"></ul>
+</div>
+
+<%
+function filaParticipante(u, caps) {
+    const sxClass  = u.sexo === 'H' ? 'sx-h' : 'sx-m';
+    const sxLetra  = u.sexo === 'H' ? 'H' : 'M';
+    const dispClass = u.disponible ? 'btn-disp' : 'btn-no-disp';
+    const dispTxt   = u.disponible ? '● Disponible' : '○ No Disponible';
+    const capsData  = JSON.stringify(caps).replace(/"/g, '&quot;');
+    const capsHtml  = caps.length
+        ? `<button type="button" class="caps-btn" data-caps="${capsData}" onclick="abrirPanel(this)">Ver (${caps.length}) ▾</button>`
+        : `<span style="color:#ccc;font-size:0.82em">—</span>`;
+    const nombreEsc = u.nombre.replace(/'/g, "\\'");
+    return `<tr id="fila-${u.id}">
+        <td title="${u.nombre}"><strong>${u.nombre}</strong></td>
+        <td><span class="sx ${sxClass}">${sxLetra}</span></td>
+        <td>${capsHtml}</td>
+        <td class="notas" title="${u.notas || ''}">${u.notas || '—'}</td>
+        <td>
+            <button class="btn ${dispClass}" onclick="toggleDisp(${u.id}, this)">${dispTxt}</button>
+        </td>
+        <td>
+            <div class="acciones">
+                <a href="/participantes/editar/${u.id}" class="btn btn-edit">Editar</a>
+                <a href="/participantes/historial/${u.id}" class="btn" style="background:#17a2b8;color:white;">Historial</a>
+                <button class="btn btn-del" onclick="borrar(${u.id}, '${nombreEsc}', this)">Borrar</button>
+            </div>
+        </td>
+    </tr>`;
+}
+function colGroup() {
+    return `<colgroup>
+        <col class="c-nombre"><col class="c-sexo"><col class="c-caps">
+        <col class="c-notas"><col class="c-disp"><col class="c-acc">
+    </colgroup>`;
+}
+%>
+
+<nav>
+    <a href="/organigrama">📋 Organigrama</a>
+    <a href="/historial">📅 Historial</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes" class="active">Lista</a>
+</nav>
+<div class="page-body">
+<div class="card">
+    <div class="buscador-wrap">
+        <span class="ico">🔍</span>
+        <input type="text" id="buscador" placeholder="Buscar participante..." oninput="filtrar(this.value)" autocomplete="off">
+    </div>
+
+    <h2 id="titulo-disp">Disponibles (<%= disponibles.length %>)</h2>
+    <div class="tabla-wrap">
+        <table>
+            <%- colGroup() %>
+            <thead><tr>
+                <th>Nombre</th><th>Sexo</th><th>Responsabilidades</th>
+                <th>Notas</th><th>Disponibilidad</th><th>Acciones</th>
+            </tr></thead>
+            <tbody id="tbody-disp">
+                <% if (disponibles.length === 0) { %>
+                    <tr><td colspan="6"><span class="empty">No hay participantes disponibles.</span></td></tr>
+                <% } else { disponibles.forEach(u => { %>
+                    <%- filaParticipante(u, getCaps(u.id)) %>
+                <% }) } %>
+            </tbody>
+        </table>
+    </div>
+
+    <% if (noDisponibles.length > 0) { %>
+    <div class="seccion-nd">
+        <h2 class="nd" id="titulo-no-disp">No Disponibles (<%= noDisponibles.length %>)</h2>
+        <div class="tabla-wrap">
+            <table>
+                <%- colGroup() %>
+                <thead><tr>
+                    <th>Nombre</th><th>Sexo</th><th>Responsabilidades</th>
+                    <th>Notas</th><th>Disponibilidad</th><th>Acciones</th>
+                </tr></thead>
+                <tbody id="tbody-no-disp">
+                    <% noDisponibles.forEach(u => { %>
+                        <%- filaParticipante(u, getCaps(u.id)) %>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <% } %>
+</div>
+
+<script>
+    async function toggleDisp(id, btn) {
+        const res  = await fetch(`/participantes/disponibilidad/${id}`, { method: 'POST' });
+        const data = await res.json();
+        const fila = document.getElementById(`fila-${id}`);
+        if (data.disponible === 1) {
+            btn.className = 'btn btn-disp';
+            btn.textContent = '● Disponible';
+        } else {
+            btn.className = 'btn btn-no-disp';
+            btn.textContent = '○ No Disponible';
+        }
+        // Mover la fila a la sección correcta sin recargar
+        const tbodyDisp   = document.getElementById('tbody-disp');
+        const tbodyNoDisp = document.getElementById('tbody-no-disp');
+        if (data.disponible === 1) {
+            tbodyDisp.appendChild(fila);
+        } else {
+            tbodyNoDisp.appendChild(fila);
+        }
+        actualizarContadores();
+    }
+
+    async function borrar(id, nombre, btn) {
+        if (!confirm(`¿Seguro que quieres eliminar a ${nombre}?\nEsta acción no se puede deshacer.`)) return;
+        const res = await fetch(`/participantes/borrar/${id}`, { method: 'POST' });
+        if ((await res.json()).ok) {
+            document.getElementById(`fila-${id}`).remove();
+            actualizarContadores();
+        }
+    }
+
+    function actualizarContadores() {
+        const nd = document.getElementById('titulo-no-disp');
+        const d  = document.getElementById('titulo-disp');
+        const nd_n = document.getElementById('tbody-no-disp').querySelectorAll('tr').length;
+        const d_n  = document.getElementById('tbody-disp').querySelectorAll('tr').length;
+        if (d)  d.textContent  = `Disponibles (${d_n})`;
+        if (nd) nd.textContent = `No Disponibles (${nd_n})`;
+    }
+
+    function filtrar(q) {
+        q = q.trim().toLowerCase();
+        document.querySelectorAll('tbody tr').forEach(tr => {
+            const nombre = tr.querySelector('td strong');
+            if (!nombre) return;
+            tr.classList.toggle('oculto-busqueda', q && !nombre.textContent.toLowerCase().includes(q));
+        });
+    }
+
+    const panel  = document.getElementById('caps-panel');
+    const lista  = document.getElementById('caps-lista');
+    let btnActivo = null;
+
+    function abrirPanel(btn) {
+        // Si se pulsa el mismo botón, cerrar
+        if (btnActivo === btn) { cerrarPanel(); return; }
+
+        const caps = JSON.parse(btn.getAttribute('data-caps').replace(/&quot;/g, '"'));
+        lista.innerHTML = caps.map(c => `<li>${c}</li>`).join('');
+
+        // Posicionar bajo el botón, sin salirse de la pantalla
+        const rect = btn.getBoundingClientRect();
+        panel.style.display = 'block';
+        const panelW = panel.offsetWidth;
+        let left = rect.left;
+        if (left + panelW > window.innerWidth - 10) left = window.innerWidth - panelW - 10;
+        panel.style.top  = (rect.bottom + 6) + 'px';
+        panel.style.left = left + 'px';
+
+        if (btnActivo) btnActivo.classList.remove('activo');
+        btn.classList.add('activo');
+        btnActivo = btn;
+    }
+
+    function cerrarPanel() {
+        panel.style.display = 'none';
+        if (btnActivo) { btnActivo.classList.remove('activo'); btnActivo = null; }
+    }
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.caps-btn') && !e.target.closest('#caps-panel')) cerrarPanel();
+    });
+
+    window.addEventListener('scroll', cerrarPanel);
+    window.addEventListener('resize', cerrarPanel);
+</script>
+</div></div>
+</body>
+</html>

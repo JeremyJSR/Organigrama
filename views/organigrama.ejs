@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Organigrama Semanal</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --light:   #f8f9fa;
+            --tesoros: #2A6B77;
+            --smm:     #9B6D17;
+            --nvc:     #942926;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; color: #333; }
+
+        nav { background: white; padding: 14px 30px; display: flex; gap: 12px; align-items: center;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.07); margin-bottom: 30px; }
+        nav a { padding: 7px 16px; border-radius: 8px; text-decoration: none; font-weight: bold;
+                font-size: 0.88em; background: var(--light); color: #555; border: 1px solid #ddd; }
+        nav a.active, nav a:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .page { max-width: 880px; margin: 0 auto; padding: 0 20px 60px; }
+
+        /* Fecha */
+        .fecha-wrap { background: white; border-radius: 12px; padding: 18px 24px;
+                      box-shadow: 0 2px 10px rgba(0,0,0,0.07); margin-bottom: 20px;
+                      display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .fecha-wrap label { font-weight: bold; font-size: 1em; white-space: nowrap; }
+        .fecha-wrap input[type="date"] { padding: 9px 14px; border: 1px solid #ccc;
+                                         border-radius: 8px; font-size: 1em; }
+        /* Toggle SC — discreto, al lado de la fecha */
+        .sc-toggle { margin-left: auto; display: flex; align-items: center; gap: 8px;
+                     background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px;
+                     padding: 8px 14px; cursor: pointer; font-size: 0.85em; font-weight: bold; color: #7a5a00; }
+        .sc-toggle input { width: 16px; height: 16px; accent-color: #9B6D17; cursor: pointer; margin: 0; }
+
+        /* Card */
+        .card { background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+                margin-bottom: 20px; overflow: hidden; }
+
+        /* Filas */
+        .fila { display: grid; align-items: center; padding: 10px 20px;
+                border-bottom: 1px solid #f0f0f0; gap: 12px; }
+        .fila:last-child { border-bottom: none; }
+        .fila.simple    { grid-template-columns: 210px 1fr; }
+        .fila.con-texto { grid-template-columns: 210px 1fr 1fr; }
+        .fila.doble     { grid-template-columns: 210px 1fr 1fr; }
+        .fila.triple    { grid-template-columns: 160px 1fr 1fr 1fr; }
+        .fila.con-toggle { grid-template-columns: 210px 1fr auto; }
+
+        .fila-label { font-weight: 600; font-size: 0.9em; color: #444; }
+
+        select, input[type="text"] {
+            width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 7px;
+            font-size: 0.88em; background: white; color: #333;
+        }
+        select:focus, input[type="text"]:focus { border-color: var(--primary); outline: none; }
+
+        /* Encabezados sección */
+        .sec-header { padding: 12px 20px; color: white; font-weight: bold; font-size: 0.95em; }
+        .sec-tesoros { background: var(--tesoros); }
+        .sec-smm     { background: var(--smm); }
+        .sec-nvc     { background: var(--nvc); }
+
+        /* Sub-etiquetas */
+        .sub-labels { display: grid; gap: 12px; font-size: 0.73em; color: #999;
+                      font-weight: 700; padding: 6px 20px 2px; text-transform: uppercase; letter-spacing: 0.4px; }
+        .sub-labels.doble  { grid-template-columns: 210px 1fr 1fr; }
+        .sub-labels.triple { grid-template-columns: 160px 1fr 1fr 1fr; }
+
+        select.tipo-smm { font-weight: bold; color: var(--smm); border-color: #e8c97a; background: #fffdf5; }
+
+        /* No aplica toggle */
+        .no-aplica-btn { background: none; border: 1px solid #ccc; color: #999; padding: 6px 12px;
+                         border-radius: 6px; font-size: 0.78em; font-weight: bold; cursor: pointer;
+                         white-space: nowrap; transition: 0.15s; }
+        .no-aplica-btn:hover { border-color: #dc3545; color: #dc3545; }
+        .no-aplica-btn.activo { background: #f8d7da; border-color: #dc3545; color: #dc3545; }
+
+        /* Fila bloqueada */
+        .fila.bloqueada { opacity: 0.35; pointer-events: none; background: #fafafa; }
+        .fila.bloqueada select, .fila.bloqueada input { background: #f0f0f0; }
+
+        /* Botón info historial */
+        .btn-info { background:none; border:1px solid #ccc; border-radius:50%; width:26px; height:26px;
+                    font-size:0.78em; cursor:pointer; color:#888; flex-shrink:0; transition:0.15s; }
+        .btn-info:hover { background:var(--primary); color:white; border-color:var(--primary); }
+        .select-wrap { display:flex; align-items:center; gap:5px; }
+        .select-wrap select { flex:1; }
+
+        /* Modal historial */
+        .hist-modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35);
+                         z-index:500; align-items:center; justify-content:center; }
+        .hist-modal-bg.abierto { display:flex; }
+        .hist-modal { background:white; border-radius:12px; padding:24px; width:420px; max-width:95vw;
+                      max-height:80vh; overflow-y:auto; box-shadow:0 8px 30px rgba(0,0,0,0.2); }
+        .hist-modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .hist-modal-head h3 { margin:0; font-size:1em; color:#2c3e50; }
+        .hist-cerrar { background:none; border:none; font-size:1.3em; cursor:pointer; color:#aaa; line-height:1; }
+        .hist-cerrar:hover { color:#333; }
+        .hist-notas { background:#f8f9fa; border-radius:7px; padding:9px 12px; font-size:0.83em;
+                      color:#555; font-style:italic; margin-bottom:14px; }
+        .hist-tabla { width:100%; border-collapse:collapse; font-size:0.85em; }
+        .hist-tabla th { text-align:left; color:#888; font-size:0.8em; text-transform:uppercase;
+                         padding:6px 8px; border-bottom:2px solid #f0f0f0; }
+        .hist-tabla td { padding:7px 8px; border-bottom:1px solid #f5f5f5; }
+        .hist-tabla tr:last-child td { border-bottom:none; }
+        .hist-vacio { color:#aaa; font-style:italic; text-align:center; padding:20px; font-size:0.88em; }
+
+        .btn-guardar { width: 100%; padding: 15px; background: var(--primary); color: white;
+                       border: none; border-radius: 10px; font-size: 1.05em; font-weight: bold;
+                       cursor: pointer; margin-top: 8px; transition: 0.2s; }
+        .btn-guardar:hover { background: #0056b3; }
+        .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+                 padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 1em;
+                 box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 999; animation: fadeIn 0.3s ease; }
+        .toast-ok  { background: #28a745; color: white; }
+        @keyframes fadeIn { from { opacity:0; top:50px; } to { opacity:1; top:70px; } }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/organigrama" class="active">📋 Organigrama</a>
+    <a href="/historial">📅 Historial</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes">Lista</a>
+</nav>
+
+<%
+function opts(lista, campo) {
+    const val = editData ? String(editData[campo] || '') : '';
+    return lista.map(p => {
+        const sel   = String(p.id) === val ? ' selected' : '';
+        const label = `${p.nombre}  ·  ${p.tiempoStr}`;
+        return `<option value="${p.id}"${sel}>${label}</option>`;
+    }).join('');
+}
+// Genera el select + botón info como bloque
+function sel(nombre, lista, campo) {
+    return `<div class="select-wrap">
+        <select name="${nombre}"><option value="">— Seleccionar —</option>${opts(lista, campo)}</select>
+        <button type="button" class="btn-info" onclick="verHistorial(this.previousElementSibling)" title="Ver historial">ℹ</button>
+    </div>`;
+}
+%>
+<!-- Modal historial participante -->
+<div class="hist-modal-bg" id="histModalBg" onclick="if(event.target===this)cerrarHistorial()">
+    <div class="hist-modal">
+        <div class="hist-modal-head">
+            <h3 id="histNombre">—</h3>
+            <button class="hist-cerrar" onclick="cerrarHistorial()">✕</button>
+        </div>
+        <div id="histNotas" class="hist-notas" style="display:none"></div>
+        <div id="histCuerpo"></div>
+    </div>
+</div>
+
+<% if (guardado) { %>
+<div class="toast toast-ok">✔ Organigrama guardado correctamente</div>
+<script>setTimeout(() => { const t = document.querySelector('.toast'); if(t) t.style.display='none'; }, 3500);</script>
+<% } %>
+
+<div class="page">
+
+    <!-- FECHA + toggle SC -->
+    <div class="fecha-wrap">
+        <label>📅 Fecha de la reunión:</label>
+        <input type="date" id="fecha" name="fecha" form="formOrganigrama">
+        <label class="sc-toggle">
+            <input type="checkbox" id="esSC" onchange="toggleSC()">
+            Visita Sup. de Circuito
+        </label>
+    </div>
+
+    <form id="formOrganigrama" action="/organigrama/guardar" method="POST">
+
+    <!-- PRESIDENCIA / ORACIÓN -->
+    <div class="card">
+        <div class="fila simple">
+            <span class="fila-label">Presidencia</span>
+            <%- sel('presidencia', presidencia, 'presidencia') %>
+        </div>
+        <div class="fila simple">
+            <span class="fila-label">Oración</span>
+            <%- sel('oracion', oracion, 'oracion') %>
+        </div>
+    </div>
+
+    <!-- TESOROS DE LA BIBLIA -->
+    <div class="card">
+        <div class="sec-header sec-tesoros">📖 Tesoros de la Biblia</div>
+        <div class="fila con-texto">
+            <span class="fila-label">Discurso</span>
+            <input type="text" name="tesoros_titulo" placeholder="Título del discurso..." value="<%= editData ? (editData.tesoros_titulo||'') : '' %>">
+            <%- sel('tesoros_orador', tesoros, 'tesoros_orador') %>
+        </div>
+        <div class="fila simple">
+            <span class="fila-label">Busquemos Perlas</span>
+            <%- sel('busquemos', busquemos, 'busquemos') %>
+        </div>
+        <div class="fila simple">
+            <span class="fila-label">Lectura de la Biblia</span>
+            <%- sel('lecturaB', lecturaB, 'lecturaB') %>
+        </div>
+    </div>
+
+    <!-- SEAMOS MEJORES MAESTROS -->
+    <div class="card">
+        <div class="sec-header sec-smm">🎓 Seamos Mejores Maestros</div>
+        <div class="sub-labels triple"><span></span><span>Tipo de parte</span><span>Discursante</span><span>Ayudante</span></div>
+        <% for (let i = 0; i < 4; i++) {
+            const tipoSel = editData ? (editData[`smm_tipo_${i}`] || defaultsSMM[i]) : defaultsSMM[i];
+            const discSel = editData ? String(editData[`smm_disc_${i}`] || '') : '';
+            const ayudSel = editData ? String(editData[`smm_ayud_${i}`] || '') : '';
+        %>
+        <div class="fila triple" id="filaSMM<%= i %>">
+            <span class="fila-label" style="display:flex;align-items:center;gap:8px;">
+                Parte <%= i + 1 %>
+                <% if (i === 3) { %><button type="button" class="no-aplica-btn" id="btnNA3" onclick="toggleNoAplica()">No aplica</button><% } %>
+            </span>
+            <select class="tipo-smm" name="smm_tipo_<%= i %>" onchange="toggleAyudante(<%= i %>)">
+                <% tiposSMM.forEach(t => { %><option value="<%= t %>"<%= t === tipoSel ? ' selected' : '' %>><%= t %></option><% }) %>
+            </select>
+            <div class="select-wrap">
+                <select name="smm_disc_<%= i %>"><option value="">— Discursante —</option>
+                    <% smmCandidatos[i].forEach(p => { %><option value="<%= p.id %>"<%= String(p.id) === discSel ? ' selected' : '' %>><%= p.nombre %> — <%= p.tiempoStr %></option><% }) %>
+                </select>
+                <button type="button" class="btn-info" onclick="verHistorial(this.previousElementSibling)" title="Ver historial">ℹ</button>
+            </div>
+            <div class="select-wrap" id="ayudWrap<%= i %>">
+                <select name="smm_ayud_<%= i %>" id="ayud<%= i %>"><option value="">— Ayudante —</option>
+                    <% smmCandidatos[i].forEach(p => { %><option value="<%= p.id %>"<%= String(p.id) === ayudSel ? ' selected' : '' %>><%= p.nombre %> — <%= p.tiempoStr %></option><% }) %>
+                </select>
+                <button type="button" class="btn-info" onclick="verHistorial(this.previousElementSibling)" title="Ver historial">ℹ</button>
+            </div>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- NUESTRA VIDA CRISTIANA -->
+    <div class="card">
+        <div class="sec-header sec-nvc">✝️ Nuestra Vida Cristiana</div>
+        <div class="fila con-texto">
+            <span class="fila-label">NVC 1</span>
+            <input type="text" name="nvc1_titulo" placeholder="Título de la parte..." value="<%= editData ? (editData.nvc1_titulo||'') : '' %>">
+            <%- sel('nvc1_orador', nvc, 'nvc1_orador') %>
+        </div>
+        <div class="fila con-texto" id="filaNVC2">
+            <span class="fila-label" style="display:flex;align-items:center;gap:8px;">
+                NVC 2
+                <button type="button" class="no-aplica-btn" id="btnNVC2" onclick="toggleNVC2()">No aplica</button>
+            </span>
+            <input type="text" name="nvc2_titulo" placeholder="Título de la parte..." value="<%= editData ? (editData.nvc2_titulo||'') : '' %>">
+            <%- sel('nvc2_orador', nvc, 'nvc2_orador') %>
+        </div>
+        <div id="bloqueEstudio">
+            <div class="sub-labels doble"><span></span><span>Conductor</span><span>Lector del Libro</span></div>
+            <div class="fila doble">
+                <span class="fila-label">Estudio Bíblico</span>
+                <%- sel('estudio_conductor', estudioC, 'estudio_conductor') %>
+                <%- sel('estudio_lector', lectorLibro, 'estudio_lector') %>
+            </div>
+        </div>
+        <div id="bloqueSC" style="display:none;">
+            <div class="fila simple">
+                <span class="fila-label">Discurso del SC</span>
+                <input type="text" name="sc_nombre" placeholder="Nombre del Superintendente..." value="<%= editData ? (editData.sc_nombre||'') : '' %>">
+            </div>
+        </div>
+        <div class="fila simple">
+            <span class="fila-label">Oración final</span>
+            <%- sel('oracion_final', oracion, 'oracion_final') %>
+        </div>
+    </div>
+
+    <button type="submit" class="btn-guardar">💾 Guardar Organigrama</button>
+    </form>
+</div>
+
+<script>
+    // Ayudante visible solo cuando la parte NO es "Discurso"
+    async function toggleAyudante(i) {
+        const tipo    = document.querySelector(`[name="smm_tipo_${i}"]`).value;
+        const ayud    = document.getElementById(`ayud${i}`);
+        const wrap    = document.getElementById(`ayudWrap${i}`);
+        const soloUno = tipo === 'Discurso';
+
+        // Ocultar ayudante si es Discurso
+        if (wrap) wrap.style.visibility = soloUno ? 'hidden' : 'visible';
+        if (soloUno && ayud) ayud.value = '';
+
+        // Recargar candidatos según el tipo elegido
+        try {
+            const res  = await fetch(`/api/smm-candidatos/${encodeURIComponent(tipo)}`);
+            const data = await res.json();
+
+            [`smm_disc_${i}`, `smm_ayud_${i}`].forEach(name => {
+                const sel = document.querySelector(`[name="${name}"]`);
+                if (!sel) return;
+                const valAnterior = sel.value;
+                sel.innerHTML = `<option value="">— ${name.includes('disc') ? 'Discursante' : 'Ayudante'} —</option>`;
+                data.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value       = p.id;
+                    opt.textContent = `${p.nombre}  ·  ${p.tiempoStr}`;
+                    if (String(p.id) === valAnterior) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            });
+        } catch(e) { /* sin red, no actualizar */ }
+    }
+
+    // No aplica — Parte 4 SMM
+    function toggleNoAplica() {
+        const fila = document.getElementById('filaSMM3');
+        const btn  = document.getElementById('btnNA3');
+        const activo = btn.classList.toggle('activo');
+        fila.classList.toggle('bloqueada', activo);
+        if (activo) {
+            fila.querySelectorAll('select').forEach(s => s.value = '');
+            fila.querySelector('input') && (fila.querySelector('input').value = '');
+        }
+    }
+
+    // No aplica — NVC 2
+    function toggleNVC2() {
+        const fila = document.getElementById('filaNVC2');
+        const btn  = document.getElementById('btnNVC2');
+        const activo = btn.classList.toggle('activo');
+        fila.querySelectorAll('select, input[type="text"]').forEach(el => {
+            el.disabled = activo;
+            if (activo) el.value = '';
+        });
+        fila.style.opacity = activo ? '0.35' : '1';
+    }
+
+    // Visita del Superintendente de Circuito
+    function toggleSC() {
+        const esSC = document.getElementById('esSC').checked;
+        document.getElementById('bloqueEstudio').style.display = esSC ? 'none' : 'block';
+        document.getElementById('bloqueSC').style.display      = esSC ? 'block' : 'none';
+    }
+
+    const STORE_KEY    = 'organigrama_borrador';
+    const MODO_EDICION = <%- modoEdicion ? 'true' : 'false' %>;
+    const EDIT_DATA    = <%- editData ? JSON.stringify(editData) : 'null' %>;
+
+    function guardarBorrador() {
+        if (MODO_EDICION) return; // En edición no tocamos el borrador
+        const form = document.getElementById('formOrganigrama');
+        const data = {};
+        // Campos del form
+        form.querySelectorAll('select, input[type="text"]').forEach(el => {
+            if (el.name) data[el.name] = el.value;
+        });
+        // Fecha (está fuera del form con form="formOrganigrama")
+        data['fecha'] = document.getElementById('fecha').value;
+        // Checkbox SC
+        data['_esSC'] = document.getElementById('esSC').checked;
+        // No aplica flags
+        data['_na3']  = document.getElementById('btnNA3').classList.contains('activo');
+        data['_nvc2'] = document.getElementById('btnNVC2').classList.contains('activo');
+        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    }
+
+    function restaurarBorrador() {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        const form = document.getElementById('formOrganigrama');
+
+        // Restaurar campos
+        form.querySelectorAll('select, input[type="text"]').forEach(el => {
+            if (el.name && data[el.name] !== undefined) el.value = data[el.name];
+        });
+        if (data['fecha']) document.getElementById('fecha').value = data['fecha'];
+
+        // Checkbox SC
+        if (data['_esSC']) { document.getElementById('esSC').checked = true; toggleSC(); }
+
+        // No aplica parte 4
+        if (data['_na3']) toggleNoAplica();
+
+        // No aplica NVC 2
+        if (data['_nvc2']) toggleNVC2();
+
+        // Sincronizar visibilidad ayudantes
+        for (let i = 0; i < 4; i++) toggleAyudante(i);
+    }
+
+    // Limpiar borrador al guardar con éxito
+    <% if (guardado) { %>
+    localStorage.removeItem(STORE_KEY);
+    <% } %>
+
+    // ── Popup historial participante ──────────────────────────────────────────
+    async function verHistorial(selectEl) {
+        const id = selectEl.value;
+        if (!id) return;
+        const res  = await fetch(`/api/participante/${id}`);
+        const data = await res.json();
+        if (!data) return;
+
+        document.getElementById('histNombre').textContent = data.nombre;
+        const notasEl = document.getElementById('histNotas');
+        if (data.notas) { notasEl.textContent = '📝 ' + data.notas; notasEl.style.display = 'block'; }
+        else notasEl.style.display = 'none';
+
+        const cuerpo = document.getElementById('histCuerpo');
+        if (!data.historial.length) {
+            cuerpo.innerHTML = '<div class="hist-vacio">Sin asignaciones registradas todavía.</div>';
+        } else {
+            const filas = data.historial.map(h => {
+                const f    = new Date(h.fecha + 'T00:00:00');
+                const dias = Math.floor((Date.now() - f.getTime()) / 86400000);
+                const diasStr = dias < 0 ? 'Próximamente' : dias === 0 ? 'Hoy' : `Hace ${dias}d`;
+                const fechaStr = f.toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' });
+                return `<tr><td>${fechaStr}</td><td>${h.asignacion_tipo}</td><td style="text-align:right;color:#aaa;font-size:0.82em">${diasStr}</td></tr>`;
+            }).join('');
+            cuerpo.innerHTML = `<table class="hist-tabla">
+                <thead><tr><th>Fecha</th><th>Asignación</th><th style="text-align:right">Hace</th></tr></thead>
+                <tbody>${filas}</tbody>
+            </table>`;
+        }
+        document.getElementById('histModalBg').classList.add('abierto');
+    }
+
+    function cerrarHistorial() {
+        document.getElementById('histModalBg').classList.remove('abierto');
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHistorial(); });
+
+    window.onload = () => {
+        const campoFecha = document.getElementById('fecha');
+
+        if (MODO_EDICION && EDIT_DATA) {
+            // Modo edición: precargar datos del servidor y bloquear fecha
+            campoFecha.value    = EDIT_DATA.fecha || '';
+            campoFecha.readOnly = true;
+            campoFecha.style.cssText = 'background:#f0f0f0;cursor:not-allowed;color:#555;max-width:220px;';
+
+            const form = document.getElementById('formOrganigrama');
+            form.querySelectorAll('select, input[type="text"]').forEach(el => {
+                if (el.name && EDIT_DATA[el.name] !== undefined) el.value = EDIT_DATA[el.name];
+            });
+            if (EDIT_DATA._esSC)  { document.getElementById('esSC').checked = true; toggleSC(); }
+            if (EDIT_DATA._na3)   toggleNoAplica();
+            if (EDIT_DATA._nvc2)  toggleNVC2();
+        } else if (!localStorage.getItem(STORE_KEY)) {
+            campoFecha.value = new Date().toISOString().split('T')[0];
+        } else {
+            restaurarBorrador();
+        }
+
+        for (let i = 0; i < 4; i++) toggleAyudante(i);
+
+        // Borrador solo en modo normal
+        if (!MODO_EDICION) {
+            document.getElementById('formOrganigrama').addEventListener('change', guardarBorrador);
+            campoFecha.addEventListener('change', guardarBorrador);
+            document.getElementById('esSC').addEventListener('change', guardarBorrador);
+        }
+    };
+</script>
+</body>
+</html>

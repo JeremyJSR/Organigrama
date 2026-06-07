@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de <%= participante.nombre %></title>
+    <style>
+        :root { --primary:#007bff; --light:#f8f9fa; }
+        * { box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; margin:0; background:#f0f2f5; color:#333; }
+        nav { position:sticky; top:0; z-index:200; background:white; display:flex; gap:12px;
+              padding:12px 30px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        nav a { padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:bold;
+                font-size:0.88em; background:var(--light); color:#555; border:1px solid #ddd; }
+        nav a:hover { background:var(--primary); color:white; border-color:var(--primary); }
+        .page { max-width:700px; margin:0 auto; padding:30px 20px 60px; }
+
+        .perfil { background:white; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.07);
+                  padding:24px; margin-bottom:24px; display:flex; gap:20px; align-items:flex-start; }
+        .perfil-avatar { width:56px; height:56px; border-radius:50%; display:flex; align-items:center;
+                         justify-content:center; font-size:1.6em; font-weight:bold; flex-shrink:0; }
+        .av-h { background:#d4edda; color:#155724; }
+        .av-m { background:#f8d7da; color:#7a1a2e; }
+        .perfil-info h2 { margin:0 0 4px; font-size:1.2em; color:#2c3e50; }
+        .perfil-info .badges { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+        .badge { padding:3px 10px; border-radius:20px; font-size:0.78em; font-weight:bold; }
+        .badge-nom { background:#cce5ff; color:#004085; }
+        .badge-nd  { background:#f8d7da; color:#721c24; }
+        .notas-box { background:var(--light); border-radius:8px; padding:10px 14px;
+                     font-size:0.85em; color:#555; font-style:italic; margin-top:8px; }
+
+        h3 { color:#2c3e50; font-size:1em; border-bottom:2px solid var(--primary);
+             padding-bottom:8px; margin:0 0 16px; }
+        .card { background:white; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.07); padding:20px; }
+
+        table { width:100%; border-collapse:collapse; }
+        th { text-align:left; font-size:0.82em; color:#888; font-weight:700; text-transform:uppercase;
+             padding:8px 12px; border-bottom:2px solid #f0f0f0; }
+        td { padding:9px 12px; border-bottom:1px solid #f5f5f5; font-size:0.88em; }
+        tr:last-child td { border-bottom:none; }
+        .fecha-col { color:#888; font-size:0.82em; white-space:nowrap; }
+        .dias-col  { text-align:right; color:#aaa; font-size:0.8em; white-space:nowrap; }
+        .tipo-col  { font-weight:600; color:#2c3e50; }
+        .empty { color:#aaa; font-style:italic; text-align:center; padding:30px; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/organigrama">📋 Organigrama</a>
+    <a href="/historial">📅 Historial</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes">Lista</a>
+</nav>
+<div class="page">
+    <!-- Perfil -->
+    <div class="perfil">
+        <div class="perfil-avatar <%= participante.sexo === 'H' ? 'av-h' : 'av-m' %>">
+            <%= participante.sexo === 'H' ? 'H' : 'M' %>
+        </div>
+        <div class="perfil-info" style="flex:1">
+            <h2><%= participante.nombre %></h2>
+            <div class="badges">
+                <% if (participante.rango === 'Nombrado') { %>
+                    <span class="badge badge-nom">Anciano / Ministerial</span>
+                <% } %>
+                <% if (!participante.disponible) { %>
+                    <span class="badge badge-nd">No Disponible</span>
+                <% } %>
+            </div>
+            <% if (participante.notas) { %>
+                <div class="notas-box">📝 <%= participante.notas %></div>
+            <% } %>
+        </div>
+        <a href="/participantes/editar/<%= participante.id %>" style="text-decoration:none;background:#6c757d;color:white;padding:7px 14px;border-radius:7px;font-size:0.83em;font-weight:bold;align-self:center;">Editar</a>
+    </div>
+
+    <!-- Historial -->
+    <div class="card">
+        <h3>Historial de asignaciones (<%= historial.length %>)</h3>
+        <% if (historial.length === 0) { %>
+            <div class="empty">Sin asignaciones registradas todavía.</div>
+        <% } else { %>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Asignación</th>
+                    <th style="text-align:right">Hace</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% historial.forEach(h => {
+                    const f    = new Date(h.fecha + 'T00:00:00');
+                    const dias = Math.floor((Date.now() - f.getTime()) / 86400000);
+                    const diasStr = dias < 0 ? 'Próximamente' : dias === 0 ? 'Hoy' : `${dias} días`;
+                    const fechaStr = f.toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' });
+                %>
+                <tr>
+                    <td class="fecha-col"><%= fechaStr %></td>
+                    <td class="tipo-col"><%= h.asignacion_tipo %></td>
+                    <td class="dias-col"><%= diasStr %></td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

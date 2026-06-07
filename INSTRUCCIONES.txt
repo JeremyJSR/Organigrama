@@ -1,0 +1,35 @@
+====================================================
+  ORGANIGRAMA - Reunion Vida y Ministerio Cristianos
+====================================================
+
+PARA USAR DESDE ESTA PC (la que tiene el proyecto):
+----------------------------------------------------
+1. Haz doble clic en "Iniciar_Organigrama.bat"
+2. Se abrira el navegador automaticamente
+3. Deja la ventana negra abierta mientras usas la app
+4. Para cerrar: cierra la ventana negra
+
+----------------------------------------------------
+PARA QUE PAPA ACCEDA DESDE SU PC (misma red WiFi):
+----------------------------------------------------
+1. Primero TU debes haber iniciado la app con el .bat
+2. Papa abre el navegador en su PC (Chrome, Edge...)
+3. En la barra de direcciones escribe la IP que
+   aparece en la ventana negra, por ejemplo:
+   http://192.168.1.50:3000/organigrama
+   (la IP cambia segun la red, mirala en la ventana)
+
+----------------------------------------------------
+PARA QUE PAPA TENGA SU PROPIA COPIA INDEPENDIENTE:
+----------------------------------------------------
+Requisitos: instalar Node.js en su PC
+  -> Descargar en: https://nodejs.org (version LTS)
+
+Pasos:
+1. Copia toda esta carpeta al PC de papa
+2. Abre el simbolo del sistema (cmd) como administrador
+3. Ve a la carpeta: cd "C:\ruta\a\la\carpeta"
+4. Ejecuta una vez: npm install
+5. A partir de entonces: doble clic en Iniciar_Organigrama.bat
+
+====================================================

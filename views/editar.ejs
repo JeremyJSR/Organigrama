@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Participante</title>
+    <style>
+        :root { --primary: #007bff; --success: #28a745; --light: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; color: #333; }
+        nav { position: sticky; top: 0; z-index: 200; background: white; display: flex; gap: 12px;
+              padding: 12px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        nav a { padding: 7px 16px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.88em; background: var(--light); color: #555; border: 1px solid #ddd; }
+        nav a:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-body { padding: 30px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); max-width: 800px; margin: auto; }
+        h1 { color: #2c3e50; margin-bottom: 20px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        .grid-form { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 0.9em; }
+        input[type="text"], select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; box-sizing: border-box; }
+        textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+        .toggle-wrap { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--light); border: 1px solid #e1e4e8; border-radius: 8px; cursor: pointer; margin-bottom: 20px; }
+        .toggle-wrap:hover { border-color: var(--primary); }
+        .toggle-wrap input[type="checkbox"] { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--primary); }
+        .toggle-wrap span { font-weight: bold; }
+        .toggle-wrap.bloqueado { opacity: 0.4; pointer-events: none; }
+        .seccion { background: var(--light); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #e1e4e8; }
+        .seccion-titulo { font-weight: bold; margin-bottom: 15px; display: block; }
+        .checkbox-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+        .check-item { background: white; padding: 10px; border-radius: 8px; border: 1px solid #ddd; display: flex; align-items: center; }
+        .check-item label { cursor: pointer; display: flex; align-items: center; width: 100%; gap: 10px; }
+        .check-item input[type="checkbox"] { transform: scale(1.2); margin: 0; }
+        .disabled { opacity: 0.4; pointer-events: none; background: #ebebeb; filter: grayscale(1); }
+        .btn-save   { background: var(--success); color: white; border: none; padding: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; font-size: 1.05em; }
+        .btn-save:hover { background: #218838; }
+        .btn-cancel { display: block; text-align: center; margin-top: 12px; color: #6c757d; text-decoration: none; font-size: 0.9em; }
+        .btn-cancel:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/organigrama">📋 Organigrama</a>
+    <a href="/usuarios">+ Participante</a>
+    <a href="/participantes" class="active">Lista</a>
+</nav>
+<div class="page-body">
+<div class="card">
+    <h1>Editar: <%= participante.nombre %></h1>
+    <form action="/participantes/editar/<%= participante.id %>" method="POST">
+        <div class="grid-form">
+            <div class="form-group">
+                <label>Nombre Completo</label>
+                <input type="text" name="nombre" required value="<%= participante.nombre %>">
+            </div>
+            <div class="form-group">
+                <label>Sexo</label>
+                <select name="sexo" id="sexo" onchange="validarRestricciones()">
+                    <option value="H" <%= participante.sexo === 'H' ? 'selected' : '' %>>Hombre</option>
+                    <option value="M" <%= participante.sexo === 'M' ? 'selected' : '' %>>Mujer</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="wrapNombrado">
+            <label class="toggle-wrap" style="margin-bottom:10px;">
+                <input type="checkbox" name="nombrado" id="nombrado"
+                       <%= participante.rango === 'Nombrado' ? 'checked' : '' %>
+                       onchange="validarRestricciones()">
+                <span>Anciano / Ministerial</span>
+            </label>
+            <label class="toggle-wrap" id="wrapLectura">
+                <input type="checkbox" name="aptolectura" id="aptolectura"
+                       <%= (capAprobadas.includes('Lector del Libro') && participante.rango !== 'Nombrado') ? 'checked' : '' %>
+                       onchange="validarRestricciones()">
+                <span>Apto para lectura</span>
+            </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label>Notas (opcional)</label>
+            <textarea name="notas"><%= participante.notas || '' %></textarea>
+        </div>
+
+        <div class="seccion">
+            <span class="seccion-titulo">Puede hacer las siguientes partes:</span>
+            <div class="checkbox-group">
+                <% asignaciones.forEach(asig => { %>
+                    <div class="check-item" data-asig="<%= asig %>">
+                        <label>
+                            <input type="checkbox" name="capacidades[]" value="<%= asig %>"
+                                   <%= capAprobadas.includes(asig) ? 'checked' : '' %>>
+                            <span><%= asig %></span>
+                        </label>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-save">Guardar Cambios</button>
+        <a href="/participantes" class="btn-cancel">Cancelar</a>
+    </form>
+</div>
+<script>
+    const SOLO_NOMBRADOS = ["Presidencia","Tesoros de la Biblia","Busquemos Perlas","Nuestra Vida Cristiana","Estudio Bíblico"];
+    const ASIG_MUJER     = ["Seamos Mejores Maestros"];
+
+    function validarRestricciones() {
+        const sexo        = document.getElementById('sexo').value;
+        const nombrado    = document.getElementById('nombrado').checked;
+        const aptolectura = document.getElementById('aptolectura').checked;
+        const esMujer     = sexo === 'M';
+
+        if (esMujer) {
+            document.getElementById('nombrado').checked    = false;
+            document.getElementById('aptolectura').checked = false;
+            document.querySelectorAll('#wrapNombrado .toggle-wrap').forEach(w => w.classList.add('bloqueado'));
+        } else {
+            document.querySelectorAll('#wrapNombrado .toggle-wrap').forEach(w => w.classList.remove('bloqueado'));
+            document.getElementById('wrapLectura').classList.toggle('bloqueado', nombrado);
+            if (nombrado) document.getElementById('aptolectura').checked = false;
+        }
+
+        document.querySelectorAll('.check-item').forEach(item => {
+            const asig    = item.getAttribute('data-asig');
+            const chk     = item.querySelector('input');
+            let bloqueado = false;
+
+            if (esMujer) {
+                bloqueado = !ASIG_MUJER.includes(asig);
+            } else if (nombrado) {
+                bloqueado = false;
+            } else {
+                if (SOLO_NOMBRADOS.includes(asig))               bloqueado = true;
+                if (asig === 'Lector del Libro' && !aptolectura) bloqueado = true;
+            }
+
+            item.classList.toggle('disabled', bloqueado);
+            if (bloqueado) chk.checked = false;
+        });
+    }
+    window.onload = validarRestricciones;
+</script>
+</div></div>
+</body>
+</html>
