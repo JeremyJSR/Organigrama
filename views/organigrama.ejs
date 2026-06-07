@@ -275,7 +275,7 @@ function sel(nombre, lista, campo) {
         </div>
     </div>
 
-    <button type="submit" class="btn-guardar">💾 Guardar Organigrama</button>
+    <button type="submit" class="btn-guardar" onclick="return validarAntesDGuardar(event)">💾 Guardar Organigrama</button>
     </form>
 </div>
 
@@ -432,6 +432,75 @@ function sel(nombre, lista, campo) {
     }
 
     document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHistorial(); });
+
+    // ── Validación de duplicados antes de guardar ─────────────────────────────
+    function validarAntesDGuardar(e) {
+        e.preventDefault();
+
+        const val = name => {
+            const el = document.querySelector(`[name="${name}"]`);
+            return el ? el.value : '';
+        };
+
+        // Recoger todos los IDs asignados con su etiqueta
+        const asignaciones = [
+            { campo: 'presidencia',       label: 'Presidencia' },
+            { campo: 'oracion',           label: 'Oración inicial' },
+            { campo: 'tesoros_orador',    label: 'Tesoros de la Biblia' },
+            { campo: 'busquemos',         label: 'Busquemos Perlas' },
+            { campo: 'lecturaB',          label: 'Lectura de la Biblia' },
+            { campo: 'smm_disc_0',        label: 'SMM Parte 1 (Discursante)' },
+            { campo: 'smm_ayud_0',        label: 'SMM Parte 1 (Ayudante)' },
+            { campo: 'smm_disc_1',        label: 'SMM Parte 2 (Discursante)' },
+            { campo: 'smm_ayud_1',        label: 'SMM Parte 2 (Ayudante)' },
+            { campo: 'smm_disc_2',        label: 'SMM Parte 3 (Discursante)' },
+            { campo: 'smm_ayud_2',        label: 'SMM Parte 3 (Ayudante)' },
+            { campo: 'smm_disc_3',        label: 'SMM Parte 4 (Discursante)' },
+            { campo: 'smm_ayud_3',        label: 'SMM Parte 4 (Ayudante)' },
+            { campo: 'nvc1_orador',       label: 'NVC 1' },
+            { campo: 'nvc2_orador',       label: 'NVC 2' },
+            { campo: 'estudio_conductor', label: 'Conductor del Estudio' },
+            { campo: 'estudio_lector',    label: 'Lector del Libro' },
+            { campo: 'oracion_final',     label: 'Oración final' },
+        ].map(a => ({ ...a, id: val(a.campo) })).filter(a => a.id);
+
+        // ── REGLA 1: Oración inicial = Oración final → bloqueo total ──────────
+        const orIni  = val('oracion');
+        const orFin  = val('oracion_final');
+        if (orIni && orFin && orIni === orFin) {
+            alert('❌ La misma persona no puede hacer la Oración inicial y la Oración final.\nCambia uno de los dos.');
+            return false;
+        }
+
+        // ── REGLA 2: Detectar duplicados (pares de campos con mismo ID) ───────
+        const errores = [];
+        const NVC_CAMPOS = ['nvc1_orador', 'nvc2_orador'];
+
+        for (let i = 0; i < asignaciones.length; i++) {
+            for (let j = i + 1; j < asignaciones.length; j++) {
+                const a = asignaciones[i];
+                const b = asignaciones[j];
+                if (a.id !== b.id) continue;
+
+                // Excepción: Presidencia + NVC está permitido
+                const esPresidenciaNVC =
+                    (a.campo === 'presidencia' && NVC_CAMPOS.includes(b.campo)) ||
+                    (b.campo === 'presidencia' && NVC_CAMPOS.includes(a.campo));
+                if (esPresidenciaNVC) continue;
+
+                errores.push(`• ${a.label} y ${b.label}`);
+            }
+        }
+
+        if (errores.length > 0) {
+            const msg = `⚠️ Un mismo hermano aparece en varias asignaciones:\n\n${errores.join('\n')}\n\n¿Quieres guardar de todas formas?`;
+            if (!confirm(msg)) return false;
+        }
+
+        // Sin errores críticos: guardar
+        document.getElementById('formOrganigrama').submit();
+        return false;
+    }
 
     window.onload = () => {
         const campoFecha = document.getElementById('fecha');
