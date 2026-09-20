@@ -48,9 +48,15 @@ db.exec(`UPDATE capacidades SET asignacion = 'Discurso Estudiantil' WHERE asigna
 db.exec(`UPDATE historico SET asignacion_tipo = 'Lector del Libro'     WHERE asignacion_tipo = 'Lector Estudio'`);
 db.exec(`UPDATE historico SET asignacion_tipo = 'Discurso Estudiantil' WHERE asignacion_tipo = 'Discurso Estudiante'`);
 
+// Migración: renombrar tipos SMM al nombre oficial
+db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Primera Conversación - ', 'Empecemos conversaciones - ') WHERE asignacion_tipo LIKE 'Primera Conversación - %'`);
+db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Haga Revisitas - ', 'Hagamos revisitas - ')           WHERE asignacion_tipo LIKE 'Haga Revisitas - %'`);
+db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Haga Discípulos - ', 'Hagamos discípulos - ')         WHERE asignacion_tipo LIKE 'Haga Discípulos - %'`);
+db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Explique sus creencias - ', 'Expliquemos nuestras creencias - ') WHERE asignacion_tipo LIKE 'Explique sus creencias - %'`);
+
 const ASIGNACIONES = [
     "Presidencia", "Oración", "Tesoros de la Biblia", "Busquemos Perlas",
-    "Lectura Biblia", "Seamos Mejores Maestros", "Discurso Estudiantil",
+    "Lectura Biblia", "Seamos Mejores Maestros", "¿Qué dirías?", "Discurso Estudiantil",
     "Nuestra Vida Cristiana", "Estudio Bíblico", "Lector del Libro"
 ];
 
@@ -129,15 +135,17 @@ function guardarHistorico(fecha, body) {
     add(body.estudio_lector,    'Lector del Libro');
     add(body.oracion_final,     'Oración');
     for (let i = 0; i < 4; i++) {
-        const tipo = body[`smm_tipo_${i}`];
+        let tipo = body[`smm_tipo_${i}`];
+        const modalidad = body[`smm_modalidad_${i}`];
+        if (tipo === 'Expliquemos nuestras creencias' && modalidad) tipo = `${tipo} (${modalidad})`;
         const disc = body[`smm_disc_${i}`];
         const ayud = body[`smm_ayud_${i}`];
         if (tipo) { add(disc, `${tipo} - Discursante`); add(ayud, `${tipo} - Ayudante`); }
     }
 }
 
-const TIPOS_SMM    = ['Primera Conversación','Haga Revisitas','Haga Discípulos','Discurso','Escenificación','Explique sus creencias'];
-const DEFAULTS_SMM = ['Primera Conversación','Haga Revisitas','Haga Discípulos','Discurso'];
+const TIPOS_SMM    = ['Empecemos conversaciones','Hagamos revisitas','Hagamos discípulos','Discurso','Expliquemos nuestras creencias','¿Qué dirías?'];
+const DEFAULTS_SMM = ['Empecemos conversaciones','Hagamos revisitas','Hagamos discípulos','Discurso'];
 
 function datosOrganigrama(editData = null) {
     return {
@@ -332,8 +340,15 @@ app.get('/exportar/:fecha', (req, res) => {
 
 // API: candidatos SMM dinámicos según tipo de parte
 app.get('/api/smm-candidatos/:tipo', (req, res) => {
-    const tipo        = decodeURIComponent(req.params.tipo);
-    const soloHombres = tipo === 'Discurso';
+    const tipo = decodeURIComponent(req.params.tipo);
+
+    // ¿Qué dirías? usa la misma lógica que Tesoros/Busquemos (nombrados con esa capacidad)
+    if (tipo === '¿Qué dirías?') {
+        const lista = candidatos('¿Qué dirías?', { soloHombres: true, soloNombrados: true });
+        return res.json(lista.map(r => ({ id: r.id, nombre: r.nombre, tiempoStr: r.tiempoStr })));
+    }
+
+    const soloHombres = tipo === 'Discurso' || tipo === 'Expliquemos nuestras creencias (Discurso)';
     const filtroSexo  = soloHombres ? `AND p.sexo = 'H'` : '';
     const rows = db.prepare(`
         SELECT p.id, p.nombre, MAX(h.fecha) as ultima

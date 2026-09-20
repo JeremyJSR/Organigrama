@@ -71,6 +71,9 @@
 
         select.tipo-smm { font-weight: bold; color: var(--smm); border-color: #e8c97a; background: #fffdf5; }
 
+        .modalidad-wrap { display:none; gap:10px; margin-top:4px; font-size:0.82em; }
+        .modalidad-wrap label { display:flex; align-items:center; gap:4px; cursor:pointer; color:#666; white-space:nowrap; }
+
         /* No aplica toggle */
         .no-aplica-btn { background: none; border: 1px solid #ccc; color: #999; padding: 6px 12px;
                          border-radius: 6px; font-size: 0.78em; font-weight: bold; cursor: pointer;
@@ -220,9 +223,16 @@ function sel(nombre, lista, campo) {
                 Parte <%= i + 1 %>
                 <% if (i === 3) { %><button type="button" class="no-aplica-btn" id="btnNA3" onclick="toggleNoAplica()">No aplica</button><% } %>
             </span>
-            <select class="tipo-smm" name="smm_tipo_<%= i %>" onchange="toggleAyudante(<%= i %>)">
-                <% tiposSMM.forEach(t => { %><option value="<%= t %>"<%= t === tipoSel ? ' selected' : '' %>><%= t %></option><% }) %>
-            </select>
+            <div>
+                <select class="tipo-smm" name="smm_tipo_<%= i %>" onchange="toggleAyudante(<%= i %>)">
+                    <% tiposSMM.forEach(t => { %><option value="<%= t %>"<%= t === tipoSel ? ' selected' : '' %>><%= t %></option><% }) %>
+                </select>
+                <% const modSel = editData ? (editData[`smm_modalidad_${i}`] || 'Escenificación') : 'Escenificación'; %>
+                <div class="modalidad-wrap" id="modalidadWrap<%= i %>">
+                    <label><input type="radio" name="smm_modalidad_<%= i %>" value="Escenificación" onchange="toggleModalidad(<%= i %>)"<%= modSel === 'Escenificación' ? ' checked' : '' %>> Escenificación</label>
+                    <label><input type="radio" name="smm_modalidad_<%= i %>" value="Discurso" onchange="toggleModalidad(<%= i %>)"<%= modSel === 'Discurso' ? ' checked' : '' %>> Discurso</label>
+                </div>
+            </div>
             <div class="select-wrap">
                 <select name="smm_disc_<%= i %>"><option value="">— Discursante —</option>
                     <% smmCandidatos[i].forEach(p => { %><option value="<%= p.id %>"<%= String(p.id) === discSel ? ' selected' : '' %>><%= p.nombre %> — <%= p.tiempoStr %></option><% }) %>
@@ -280,22 +290,30 @@ function sel(nombre, lista, campo) {
 </div>
 
 <script>
-    // Ayudante visible solo cuando la parte NO es "Discurso"
     async function toggleAyudante(i) {
-        const tipo    = document.querySelector(`[name="smm_tipo_${i}"]`).value;
+        const tipoSel = document.querySelector(`[name="smm_tipo_${i}"]`).value;
         const ayud    = document.getElementById(`ayud${i}`);
         const wrap    = document.getElementById(`ayudWrap${i}`);
-        const soloUno = tipo === 'Discurso';
+        const modWrap = document.getElementById(`modalidadWrap${i}`);
 
-        // Ocultar ayudante si es Discurso
+        // Mostrar u ocultar el selector de modalidad
+        const esExpliquemos = tipoSel === 'Expliquemos nuestras creencias';
+        if (modWrap) modWrap.style.display = esExpliquemos ? 'flex' : 'none';
+
+        // Calcular el tipo efectivo para la API
+        let apiTipo = tipoSel;
+        if (esExpliquemos) {
+            const modRadio = document.querySelector(`[name="smm_modalidad_${i}"]:checked`);
+            apiTipo = `${tipoSel} (${modRadio ? modRadio.value : 'Escenificación'})`;
+        }
+
+        const soloUno = apiTipo === 'Discurso' || apiTipo === '¿Qué dirías?' || apiTipo.includes('(Discurso)');
         if (wrap) wrap.style.visibility = soloUno ? 'hidden' : 'visible';
         if (soloUno && ayud) ayud.value = '';
 
-        // Recargar candidatos según el tipo elegido
         try {
-            const res  = await fetch(`/api/smm-candidatos/${encodeURIComponent(tipo)}`);
+            const res  = await fetch(`/api/smm-candidatos/${encodeURIComponent(apiTipo)}`);
             const data = await res.json();
-
             [`smm_disc_${i}`, `smm_ayud_${i}`].forEach(name => {
                 const sel = document.querySelector(`[name="${name}"]`);
                 if (!sel) return;
@@ -309,8 +327,10 @@ function sel(nombre, lista, campo) {
                     sel.appendChild(opt);
                 });
             });
-        } catch(e) { /* sin red, no actualizar */ }
+        } catch(e) {}
     }
+
+    function toggleModalidad(i) { toggleAyudante(i); }
 
     // No aplica — Parte 4 SMM
     function toggleNoAplica() {
@@ -351,8 +371,10 @@ function sel(nombre, lista, campo) {
         if (MODO_EDICION) return; // En edición no tocamos el borrador
         const form = document.getElementById('formOrganigrama');
         const data = {};
-        // Campos del form
         form.querySelectorAll('select, input[type="text"]').forEach(el => {
+            if (el.name) data[el.name] = el.value;
+        });
+        form.querySelectorAll('input[type="radio"]:checked').forEach(el => {
             if (el.name) data[el.name] = el.value;
         });
         // Fecha (está fuera del form con form="formOrganigrama")
@@ -371,9 +393,11 @@ function sel(nombre, lista, campo) {
         const data = JSON.parse(raw);
         const form = document.getElementById('formOrganigrama');
 
-        // Restaurar campos
         form.querySelectorAll('select, input[type="text"]').forEach(el => {
             if (el.name && data[el.name] !== undefined) el.value = data[el.name];
+        });
+        form.querySelectorAll('input[type="radio"]').forEach(el => {
+            if (el.name && data[el.name] !== undefined) el.checked = (el.value === data[el.name]);
         });
         if (data['fecha']) document.getElementById('fecha').value = data['fecha'];
 
@@ -514,6 +538,9 @@ function sel(nombre, lista, campo) {
             const form = document.getElementById('formOrganigrama');
             form.querySelectorAll('select, input[type="text"]').forEach(el => {
                 if (el.name && EDIT_DATA[el.name] !== undefined) el.value = EDIT_DATA[el.name];
+            });
+            form.querySelectorAll('input[type="radio"]').forEach(el => {
+                if (el.name && EDIT_DATA[el.name] !== undefined) el.checked = (el.value === EDIT_DATA[el.name]);
             });
             if (EDIT_DATA._esSC)  { document.getElementById('esSC').checked = true; toggleSC(); }
             if (EDIT_DATA._na3)   toggleNoAplica();
