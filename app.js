@@ -78,24 +78,28 @@ function etiquetaTiempo(fecha) {
     return `Hace ${dias} días`;
 }
 
-function candidatos(asignacion, { soloHombres = false, soloNombrados = false } = {}) {
+function candidatos(asignacion, { soloHombres = false, soloNombrados = false, historicoLike = false } = {}) {
     let where = `p.disponible = 1 AND c.aprobado = 1 AND c.asignacion = ?`;
     if (soloHombres)   where += ` AND p.sexo = 'H'`;
     if (soloNombrados) where += ` AND p.rango = 'Nombrado'`;
+    // Algunas asignaciones se guardan en el histórico con sufijo (p. ej. "¿Qué dirías? - Discursante").
+    // En esos casos hay que buscar por prefijo para poder mostrar la última participación.
+    const opHistorico    = historicoLike ? 'LIKE' : '=';
+    const valorHistorico = historicoLike ? `${asignacion}%` : asignacion;
     const rows = db.prepare(`
         SELECT p.id, p.nombre, MAX(h.fecha) as ultima
         FROM participantes p
         JOIN capacidades c ON c.participante_id = p.id
-        LEFT JOIN historico h ON h.participante_id = p.id AND h.asignacion_tipo = ?
+        LEFT JOIN historico h ON h.participante_id = p.id AND h.asignacion_tipo ${opHistorico} ?
         WHERE ${where}
         GROUP BY p.id
         ORDER BY ultima ASC, p.nombre ASC
-    `).all(asignacion, asignacion);
+    `).all(valorHistorico, asignacion);
     return rows.map(r => ({ ...r, tiempoStr: etiquetaTiempo(r.ultima), ultimaFecha: r.ultima || null }));
 }
 
 function smmPorTipo(tipo) {
-    const soloHombres = tipo === 'Discurso';
+    const soloHombres = tipo === 'Discurso' || tipo === 'Expliquemos nuestras creencias (Discurso)';
     const filtroSexo  = soloHombres ? `AND p.sexo = 'H'` : '';
     // La última participación se mide sobre CUALQUIER parte SMM (discursante o ayudante)
     // así no se repite a nadie en partes distintas la misma semana
@@ -110,6 +114,15 @@ function smmPorTipo(tipo) {
         ORDER BY ultima ASC, p.nombre ASC
     `).all();
     return rows.map(r => ({ ...r, tiempoStr: etiquetaTiempo(r.ultima) }));
+}
+
+function candidatosSMM(tipo) {
+    // "¿Qué dirías?" tiene su propia capacidad y su histórico se guarda como
+    // "¿Qué dirías? - Discursante", por eso se busca por prefijo.
+    if (tipo === '¿Qué dirías?') {
+        return candidatos('¿Qué dirías?', { soloHombres: true, soloNombrados: true, historicoLike: true });
+    }
+    return smmPorTipo(tipo);
 }
 
 function getNombreById(id) {
@@ -148,13 +161,18 @@ const TIPOS_SMM    = ['Empecemos conversaciones','Hagamos revisitas','Hagamos di
 const DEFAULTS_SMM = ['Empecemos conversaciones','Hagamos revisitas','Hagamos discípulos','Discurso'];
 
 function datosOrganigrama(editData = null) {
+    const tiposSlots = [0, 1, 2, 3].map(i => {
+        const tipo = (editData && editData[`smm_tipo_${i}`]) || DEFAULTS_SMM[i];
+        const modalidad = editData && editData[`smm_modalidad_${i}`];
+        return tipo === 'Expliquemos nuestras creencias' && modalidad ? `${tipo} (${modalidad})` : tipo;
+    });
     return {
         presidencia:  candidatos('Presidencia',          { soloHombres: true, soloNombrados: true }),
         oracion:      candidatos('Oración',              { soloHombres: true }),
         tesoros:      candidatos('Tesoros de la Biblia', { soloHombres: true, soloNombrados: true }),
         busquemos:    candidatos('Busquemos Perlas',     { soloHombres: true, soloNombrados: true }),
         lecturaB:     candidatos('Lectura Biblia',       { soloHombres: true }),
-        smmCandidatos: DEFAULTS_SMM.map(t => smmPorTipo(t)),
+        smmCandidatos: tiposSlots.map(t => candidatosSMM(t)),
         tiposSMM:     TIPOS_SMM,
         defaultsSMM:  DEFAULTS_SMM,
         nvc:          candidatos('Nuestra Vida Cristiana',{ soloHombres: true, soloNombrados: true }),
@@ -341,26 +359,8 @@ app.get('/exportar/:fecha', (req, res) => {
 // API: candidatos SMM dinámicos según tipo de parte
 app.get('/api/smm-candidatos/:tipo', (req, res) => {
     const tipo = decodeURIComponent(req.params.tipo);
-
-    // ¿Qué dirías? usa la misma lógica que Tesoros/Busquemos (nombrados con esa capacidad)
-    if (tipo === '¿Qué dirías?') {
-        const lista = candidatos('¿Qué dirías?', { soloHombres: true, soloNombrados: true });
-        return res.json(lista.map(r => ({ id: r.id, nombre: r.nombre, tiempoStr: r.tiempoStr })));
-    }
-
-    const soloHombres = tipo === 'Discurso' || tipo === 'Expliquemos nuestras creencias (Discurso)';
-    const filtroSexo  = soloHombres ? `AND p.sexo = 'H'` : '';
-    const rows = db.prepare(`
-        SELECT p.id, p.nombre, MAX(h.fecha) as ultima
-        FROM participantes p
-        JOIN capacidades c ON c.participante_id = p.id AND c.asignacion = 'Seamos Mejores Maestros' AND c.aprobado = 1
-        LEFT JOIN historico h ON h.participante_id = p.id
-            AND (h.asignacion_tipo LIKE '% - Discursante' OR h.asignacion_tipo LIKE '% - Ayudante')
-        WHERE p.disponible = 1 ${filtroSexo}
-        GROUP BY p.id
-        ORDER BY ultima ASC, p.nombre ASC
-    `).all();
-    res.json(rows.map(r => ({ id: r.id, nombre: r.nombre, tiempoStr: etiquetaTiempo(r.ultima) })));
+    const rows = candidatosSMM(tipo);
+    res.json(rows.map(r => ({ id: r.id, nombre: r.nombre, tiempoStr: r.tiempoStr })));
 });
 
 // API: historial de un participante para el popup del organigrama
