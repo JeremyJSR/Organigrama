@@ -20,10 +20,10 @@ copy /Y organigrama.db organigrama_backup.db >nul
 echo  Copia guardada como organigrama_backup.db
 echo.
 
-REM Subir base de datos local
-echo  Subiendo tu base de datos...
-git add organigrama.db
-git commit -m "sync db" >nul 2>&1
+REM Subir cambios locales (base de datos y codigo)
+echo  Subiendo cambios de la app y la base de datos...
+git add -u
+git commit -m "sync app y db" >nul 2>&1
 
 git push >nul 2>&1
 if %errorlevel% neq 0 (
@@ -40,7 +40,7 @@ if %errorlevel% neq 0 (
     if "!OPC!"=="1" (
         git pull -X ours --no-edit
         git push
-        echo  Se ha subido tu base de datos local.
+        echo  Se ha subido tu base de datos local y se ha actualizado el codigo.
     ) else (
         git pull -X theirs --no-edit
         git push
