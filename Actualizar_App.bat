@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 cd /d "%~dp0"
 title Sincronizar Organigrama
 echo.
@@ -29,15 +30,20 @@ if %errorlevel% neq 0 (
     echo.
     echo  AVISO: El otro ordenador tiene cambios mas recientes.
     echo  Opciones:
-    echo    [1] Quedarse con MI version local
-    echo    [2] Quedarse con la version del OTRO ordenador
+    echo    [1] Quedarse con MI base de datos local
+    echo    [2] Quedarse con la base de datos del OTRO ordenador
+    echo.
+    echo  Nota: los cambios de codigo (app.js, vistas, etc.) se
+    echo  descargan igualmente en ambas opciones.
     echo.
     set /p OPC="Escribe 1 o 2 y pulsa Enter: "
     if "!OPC!"=="1" (
-        git push --force
-        echo  Se ha subido tu version.
+        git pull -X ours --no-edit
+        git push
+        echo  Se ha subido tu base de datos local.
     ) else (
         git pull -X theirs --no-edit
+        git push
         echo  Se ha descargado la version remota.
         echo  Tu version anterior esta en organigrama_backup.db
     )
