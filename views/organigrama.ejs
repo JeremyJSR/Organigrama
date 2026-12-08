@@ -70,6 +70,10 @@
         .sub-labels.doble  { grid-template-columns: 210px 1fr 1fr; }
         .sub-labels.triple { grid-template-columns: 160px 1fr 1fr 1fr; }
 
+        /* Campos del Discurso de servicio (etiquetas visibles en móvil) */
+        .sc-campo { display: block; min-width: 0; }
+        .sc-campo-label { display: none; }
+
         select.tipo-smm { font-weight: bold; color: var(--smm); border-color: #e8c97a; background: #fffdf5; }
 
         .modalidad-wrap { display:none; gap:10px; margin-top:4px; font-size:0.82em; }
@@ -169,7 +173,7 @@ function sel(nombre, lista, campo) {
         <label>📅 Fecha de la reunión:</label>
         <input type="date" id="fecha" name="fecha" form="formOrganigrama">
         <label class="sc-toggle">
-            <input type="checkbox" id="esSC" onchange="toggleSC()">
+            <input type="checkbox" id="esSC" name="_esSC" value="1" form="formOrganigrama" onchange="toggleSC()">
             Visita Sup. de Circuito
         </label>
     </div>
@@ -288,9 +292,19 @@ function sel(nombre, lista, campo) {
             </div>
         </div>
         <div id="bloqueSC" style="display:none;">
-            <div class="fila simple">
-                <span class="fila-label">Discurso del SC</span>
-                <input type="text" name="sc_nombre" placeholder="Nombre del Superintendente..." value="<%= editData ? (editData.sc_nombre||'') : '' %>">
+            <div class="sub-labels doble"><span></span><span>Título del discurso</span><span>Superintendente de circuito</span></div>
+            <div class="fila doble">
+                <span class="fila-label">Discurso de servicio (30 min)</span>
+                <label class="sc-campo">
+                    <span class="sc-campo-label">Título del discurso</span>
+                    <input type="text" name="sc_titulo" placeholder="Título del discurso..."
+                           value="<%= editData ? (editData.sc_titulo || 'Discurso de servicio (30 min)') : 'Discurso de servicio (30 min)' %>">
+                </label>
+                <label class="sc-campo">
+                    <span class="sc-campo-label">Superintendente de circuito</span>
+                    <input type="text" name="sc_nombre" placeholder="Nombre del Superintendente..."
+                           value="<%= editData ? (editData.sc_nombre || '') : '' %>">
+                </label>
             </div>
         </div>
         <div class="fila simple">
@@ -375,6 +389,15 @@ function sel(nombre, lista, campo) {
         const esSC = document.getElementById('esSC').checked;
         document.getElementById('bloqueEstudio').style.display = esSC ? 'none' : 'block';
         document.getElementById('bloqueSC').style.display      = esSC ? 'block' : 'none';
+
+        // El Estudio Bíblico se elimina de la semana cuando hay visita del SC:
+        // se vacía y se desactiva para que tampoco se envíe con el formulario.
+        ['estudio_conductor', 'estudio_lector'].forEach(name => {
+            const el = document.querySelector(`[name="${name}"]`);
+            if (!el) return;
+            el.disabled = esSC;
+            if (esSC) el.value = '';
+        });
     }
 
     const STORE_KEY    = 'organigrama_borrador';
@@ -510,6 +533,16 @@ function sel(nombre, lista, campo) {
             return false;
         }
 
+        // ── Visita del Superintendente de Circuito ───────────────────────────
+        if (document.getElementById('esSC').checked) {
+            const nomSC = document.querySelector('[name="sc_nombre"]');
+            if (!nomSC || !nomSC.value.trim()) {
+                alert('Escribe el nombre del Superintendente de Circuito.');
+                if (nomSC) nomSC.focus();
+                return false;
+            }
+        }
+
         // ── REGLA 2: Detectar duplicados (pares de campos con mismo ID) ───────
         const errores = [];
         const NVC_CAMPOS = ['nvc1_orador', 'nvc2_orador'];
@@ -556,7 +589,10 @@ function sel(nombre, lista, campo) {
             form.querySelectorAll('input[type="radio"]').forEach(el => {
                 if (el.name && EDIT_DATA[el.name] !== undefined) el.checked = (el.value === EDIT_DATA[el.name]);
             });
-            if (EDIT_DATA._esSC)  { document.getElementById('esSC').checked = true; toggleSC(); }
+            if (EDIT_DATA._esSC || (EDIT_DATA.sc_nombre && String(EDIT_DATA.sc_nombre).trim())) {
+                document.getElementById('esSC').checked = true;
+                toggleSC();
+            }
             if (EDIT_DATA._na3)   toggleNoAplica();
             if (EDIT_DATA._nvc2)  toggleNVC2();
         } else if (!localStorage.getItem(STORE_KEY)) {

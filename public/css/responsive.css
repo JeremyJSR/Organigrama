@@ -262,6 +262,15 @@ h1, h2, h3,
     .sub-labels {
         display: none;
     }
+    .sc-campo-label {
+        display: block;
+        font-size: 0.75em;
+        font-weight: 700;
+        color: #8a949e;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 4px;
+    }
     .select-wrap {
         gap: 8px;
     }

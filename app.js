@@ -276,8 +276,18 @@ function guardarHistorico(fecha, body) {
     add(body.lecturaB,          'Lectura Biblia');
     add(body.nvc1_orador,       'Nuestra Vida Cristiana');
     add(body.nvc2_orador,       'Nuestra Vida Cristiana');
-    add(body.estudio_conductor, 'Estudio Bíblico');
-    add(body.estudio_lector,    'Lector del Libro');
+    if (body._esSC) {
+        // El nombre del superintendente es un invitado, no siempre está en la
+        // tabla de participantes. Si existe con ese nombre, se registra igual.
+        const nombreSC = String(body.sc_nombre || '').trim();
+        if (nombreSC) {
+            const p = db.prepare('SELECT id FROM participantes WHERE LOWER(nombre) = LOWER(?)').get(nombreSC);
+            if (p) ins.run(p.id, body.sc_titulo || 'Discurso de servicio (30 min)', fecha);
+        }
+    } else {
+        add(body.estudio_conductor, 'Estudio Bíblico');
+        add(body.estudio_lector,    'Lector del Libro');
+    }
     add(body.oracion_final,     'Oración');
     for (let i = 0; i < 4; i++) {
         let tipo = body[`smm_tipo_${i}`];
@@ -389,11 +399,28 @@ app.get('/organigrama', (req, res) => {
 app.post('/organigrama/guardar', (req, res) => {
     const fecha = req.body.fecha;
     if (!fecha) return res.redirect('/organigrama?error=1');
+
+    const datos = { ...req.body };
+    const visitaSC = datos._esSC === '1' || datos._esSC === 'on' || datos._esSC === true;
+
+    if (visitaSC) {
+        // Visita del Superintendente de Circuito: reemplaza al Estudio Bíblico.
+        datos._esSC      = true;
+        datos.sc_titulo  = String(datos.sc_titulo || '').trim() || 'Discurso de servicio (30 min)';
+        datos.sc_nombre  = String(datos.sc_nombre || '').trim();
+        delete datos.estudio_conductor;
+        delete datos.estudio_lector;
+    } else {
+        delete datos._esSC;
+        delete datos.sc_titulo;
+        delete datos.sc_nombre;
+    }
+
     // Upsert en organigramas
     db.prepare(`INSERT INTO organigramas (fecha, datos) VALUES (?, ?)
                 ON CONFLICT(fecha) DO UPDATE SET datos = excluded.datos`)
-        .run(fecha, JSON.stringify(req.body));
-    guardarHistorico(fecha, req.body);
+        .run(fecha, JSON.stringify(datos));
+    guardarHistorico(fecha, datos);
     res.redirect('/organigrama?ok=1');
 });
 
@@ -416,7 +443,18 @@ app.get('/historial', (req, res) => {
         }
         if (d.nvc1_orador)         partes.push({ sec: 'nvc', label: d.nvc1_titulo ? `NVC — "${d.nvc1_titulo}"` : 'NVC 1', val: nom(d.nvc1_orador) });
         if (d.nvc2_orador)         partes.push({ sec: 'nvc', label: d.nvc2_titulo ? `NVC — "${d.nvc2_titulo}"` : 'NVC 2', val: nom(d.nvc2_orador) });
-        if (d.estudio_conductor)   partes.push({ sec: 'nvc', label: 'Estudio Bíblico', val: nom(d.estudio_conductor), sub: nom(d.estudio_lector) || null });
+        // Visita del SC: su discurso sustituye al Estudio Bíblico. Se acepta
+        // también el formato antiguo, que solo guardaba el nombre.
+        const visitaSC = d._esSC || (d.sc_nombre && String(d.sc_nombre).trim());
+        if (visitaSC) {
+            partes.push({
+                sec: 'nvc',
+                label: d.sc_titulo || 'Discurso de servicio (30 min)',
+                val: d.sc_nombre || 'Superintendente de circuito'
+            });
+        } else if (d.estudio_conductor) {
+            partes.push({ sec: 'nvc', label: 'Estudio Bíblico', val: nom(d.estudio_conductor), sub: nom(d.estudio_lector) || null });
+        }
         if (d.oracion_final)       partes.push({ sec: 'nvc', label: 'Oración final', val: nom(d.oracion_final) });
         return { fecha: s.fecha, partes };
     });
