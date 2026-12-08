@@ -69,7 +69,7 @@ if defined PID_APP (
     echo  La aplicacion ya esta en marcha en http://localhost:3000
     echo  No se inicia otra copia para no dejar procesos duplicados.
     start "" http://localhost:3000/organigrama
-    timeout /t 2 /nobreak >nul
+    ping -n 3 127.0.0.1 >nul
     exit /b 0
 )
 

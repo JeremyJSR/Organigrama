@@ -60,7 +60,7 @@ for /f "tokens=5" %%P in ('netstat -ano ^| findstr /C:"LISTENING" ^| findstr /C:
 if defined PID_APP (
     echo        Cerrando la aplicacion en marcha ^(PID !PID_APP!^)...
     taskkill /PID !PID_APP! /F >nul 2>&1
-    timeout /t 2 /nobreak >nul
+    ping -n 3 127.0.0.1 >nul
 
     set "PID_APP="
     for /f "tokens=5" %%P in ('netstat -ano ^| findstr /C:"LISTENING" ^| findstr /C:":3000 "') do set "PID_APP=%%P"
