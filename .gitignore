@@ -2,6 +2,8 @@ node_modules/
 # Bases de datos locales: los datos personales no se suben
 organigrama.db
 organigrama_backup.db
+# Copias de seguridad internas generadas por la app
+respaldos/
 *.db-journal
 *.db-wal
 *.db-shm

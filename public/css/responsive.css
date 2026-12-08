@@ -131,12 +131,12 @@ h1, h2, h3,
         align-items: center;
         justify-content: center;
         gap: 3px;
-        padding: 6px 3px;
+        padding: 6px 2px;
         border: none;
         border-radius: 10px;
         background: transparent;
         color: #6b7684;
-        font-size: 10.5px;
+        font-size: clamp(9px, 2.6vw, 10.5px);
         font-weight: 600;
         line-height: 1.1;
         text-align: center;
@@ -490,6 +490,32 @@ h1, h2, h3,
     }
     .tabla-historial td {
         overflow-wrap: anywhere;
+    }
+
+    /* ── Copia de seguridad ─────────────────────────────────── */
+    .resumen {
+        grid-template-columns: 1fr 1fr;
+    }
+    .backup-grid {
+        grid-template-columns: 1fr;
+    }
+    .file-drop {
+        padding: 18px 12px;
+    }
+    .bloque .btn-backup {
+        min-height: 48px;
+    }
+    .lista-respaldos li {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .lista-respaldos .btn-mini {
+        text-align: center;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
     /* ── Exportar hojas S-89 ────────────────────────────────── */

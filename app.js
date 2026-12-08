@@ -1,14 +1,29 @@
 const express = require('express');
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 const app = express();
-const db = new Database('organigrama.db');
+
+const DB_PATH = path.join(__dirname, 'organigrama.db');
+const DIR_RESPALDOS = path.join(__dirname, 'respaldos');
+fs.mkdirSync(DIR_RESPALDOS, { recursive: true });
+
+let db = new Database(DB_PATH);
 
 app.set('view engine', 'ejs');
 app.use(express.static('public'));
-app.use(express.urlencoded({ extended: true }));
+// Límite ampliado para poder recibir la base de datos codificada en base64.
+app.use(express.urlencoded({ extended: true, limit: '30mb' }));
+
+// Mientras se restaura una copia, la base de datos se cierra unos instantes.
+let restaurando = false;
+app.use((req, res, next) => {
+    if (!restaurando) return next();
+    res.status(503).send('Restauración de copia en curso. Recarga en unos segundos.');
+});
 
 // ── BASE DE DATOS ─────────────────────────────────────────────────────────────
+function prepararBaseDeDatos() {
 db.exec(`
   CREATE TABLE IF NOT EXISTS participantes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,6 +68,9 @@ db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Primer
 db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Haga Revisitas - ', 'Hagamos revisitas - ')           WHERE asignacion_tipo LIKE 'Haga Revisitas - %'`);
 db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Haga Discípulos - ', 'Hagamos discípulos - ')         WHERE asignacion_tipo LIKE 'Haga Discípulos - %'`);
 db.exec(`UPDATE historico SET asignacion_tipo = REPLACE(asignacion_tipo, 'Explique sus creencias - ', 'Expliquemos nuestras creencias - ') WHERE asignacion_tipo LIKE 'Explique sus creencias - %'`);
+}
+
+prepararBaseDeDatos();
 
 const ASIGNACIONES = [
     "Presidencia", "Oración", "Tesoros de la Biblia", "Busquemos Perlas",
@@ -76,6 +94,120 @@ function etiquetaTiempo(fecha) {
     if (dias === 0) return 'Hoy';
     if (dias === 1) return 'Hace 1 día';
     return `Hace ${dias} días`;
+}
+
+// ── COPIAS DE SEGURIDAD ───────────────────────────────────────────────────────
+const dosDigitos = n => String(n).padStart(2, '0');
+
+function fechaHoy() {
+    const d = new Date();
+    return `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
+}
+
+function selloHora() {
+    const d = new Date();
+    return `${fechaHoy()}_${dosDigitos(d.getHours())}-${dosDigitos(d.getMinutes())}-${dosDigitos(d.getSeconds())}`;
+}
+
+function tamanoTexto(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+// Solo se permite descargar archivos .db que estén dentro de respaldos/.
+function rutaRespaldoSegura(nombre) {
+    const limpio = path.basename(String(nombre || ''));
+    if (!limpio || limpio !== nombre || !limpio.endsWith('.db') || limpio.startsWith('tmp-')) return null;
+    const ruta = path.join(DIR_RESPALDOS, limpio);
+    return fs.existsSync(ruta) ? ruta : null;
+}
+
+function listarRespaldos() {
+    return fs.readdirSync(DIR_RESPALDOS)
+        .filter(n => n.endsWith('.db') && !n.startsWith('tmp-'))
+        .map(nombre => {
+            const st = fs.statSync(path.join(DIR_RESPALDOS, nombre));
+            return {
+                nombre,
+                bytes: st.size,
+                tamano: tamanoTexto(st.size),
+                fecha: st.mtime.toLocaleString('es-ES', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                })
+            };
+        })
+        .sort((a, b) => b.nombre.localeCompare(a.nombre))
+        .slice(0, 12);
+}
+
+// Comprueba que el archivo sea una base SQLite íntegra y con las tablas de la app.
+function validarCopiaSQLite(ruta) {
+    const cabecera = Buffer.alloc(16);
+    const fd = fs.openSync(ruta, 'r');
+    try {
+        fs.readSync(fd, cabecera, 0, 16, 0);
+    } finally {
+        fs.closeSync(fd);
+    }
+    if (cabecera.toString('latin1') !== 'SQLite format 3\u0000') {
+        throw new Error('El archivo no es una base de datos SQLite válida.');
+    }
+
+    let prueba;
+    try {
+        prueba = new Database(ruta, { readonly: true, fileMustExist: true });
+    } catch (e) {
+        throw new Error('No se pudo abrir el archivo como base de datos: ' + e.message);
+    }
+
+    try {
+        const integridad = prueba.pragma('integrity_check', { simple: true });
+        if (integridad !== 'ok') {
+            throw new Error('La copia está dañada (resultado de integridad: ' + integridad + ').');
+        }
+
+        const tablas = new Set(
+            prueba.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(t => t.name)
+        );
+        const requeridas = ['participantes', 'capacidades', 'historico', 'organigramas'];
+        const faltan = requeridas.filter(t => !tablas.has(t));
+        if (faltan.length) {
+            throw new Error('La copia no corresponde a esta aplicación (faltan tablas: ' + faltan.join(', ') + ').');
+        }
+
+        const columnas = t => new Set(prueba.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name));
+        const esperadas = {
+            participantes: ['nombre'],
+            capacidades: ['participante_id', 'asignacion', 'aprobado'],
+            historico: ['participante_id', 'asignacion_tipo', 'fecha'],
+            organigramas: ['fecha', 'datos']
+        };
+        for (const [tabla, cols] of Object.entries(esperadas)) {
+            const actuales = columnas(tabla);
+            const faltanCols = cols.filter(c => !actuales.has(c));
+            if (faltanCols.length) {
+                throw new Error(`La tabla "${tabla}" no tiene las columnas esperadas: ${faltanCols.join(', ')}.`);
+            }
+        }
+    } finally {
+        prueba.close();
+    }
+}
+
+async function crearRespaldoInterno(prefijo) {
+    const nombre = `${prefijo}_${selloHora()}.db`;
+    const destino = path.join(DIR_RESPALDOS, nombre);
+    await db.backup(destino);
+    return nombre;
+}
+
+function reabrirBaseDeDatos() {
+    db = new Database(DB_PATH);
+    prepararBaseDeDatos();
+    // Comprobación rápida de que la base responde.
+    db.prepare('SELECT COUNT(*) AS c FROM participantes').get();
 }
 
 function candidatos(asignacion, { soloHombres = false, soloNombrados = false, historicoLike = false } = {}) {
@@ -371,6 +503,108 @@ app.get('/api/participante/:id', (req, res) => {
         'SELECT asignacion_tipo, fecha FROM historico WHERE participante_id = ? ORDER BY fecha DESC LIMIT 20'
     ).all(req.params.id);
     res.json({ ...p, historial });
+});
+
+// ── COPIA DE SEGURIDAD ────────────────────────────────────────────────────────
+app.get('/copia-seguridad', (req, res) => {
+    const st = fs.statSync(DB_PATH);
+    res.render('copia_seguridad', {
+        respaldos: listarRespaldos(),
+        info: {
+            participantes: db.prepare('SELECT COUNT(*) AS c FROM participantes').get().c,
+            semanas: db.prepare('SELECT COUNT(*) AS c FROM organigramas').get().c,
+            historial: db.prepare('SELECT COUNT(*) AS c FROM historico').get().c,
+            tamano: tamanoTexto(st.size),
+            modificado: st.mtime.toLocaleString('es-ES', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            })
+        },
+        importado: req.query.importado === '1',
+        archivoImportado: req.query.archivo || '',
+        respaldoPrevio: req.query.respaldo || '',
+        error: req.query.error || ''
+    });
+});
+
+// Descargar una copia consistente de la base de datos actual.
+app.get('/copia-seguridad/descargar', async (req, res) => {
+    const temp = path.join(DIR_RESPALDOS, `tmp-descarga-${Date.now()}.db`);
+    try {
+        await db.backup(temp);
+        res.download(temp, `respaldo_organigrama_${fechaHoy()}.db`, () => {
+            fs.rm(temp, { force: true }, () => {});
+        });
+    } catch (e) {
+        fs.rm(temp, { force: true }, () => {});
+        res.redirect('/copia-seguridad?error=' + encodeURIComponent('No se pudo generar la copia: ' + e.message));
+    }
+});
+
+// Descargar una copia interna (por ejemplo, la creada antes de importar).
+app.get('/copia-seguridad/respaldos/:archivo', (req, res) => {
+    const ruta = rutaRespaldoSegura(req.params.archivo);
+    if (!ruta) return res.status(404).send('Copia no encontrada.');
+    res.download(ruta, path.basename(ruta));
+});
+
+// Restaurar una copia subida por el usuario.
+app.post('/copia-seguridad/importar', async (req, res) => {
+    let temp = null;
+    try {
+        const nombreOriginal = String(req.body.archivo_nombre || 'respaldo.db');
+        let base64 = String(req.body.archivo_base64 || '');
+
+        if (!base64) throw new Error('No se recibió ningún archivo.');
+        const coma = base64.indexOf(',');
+        if (base64.startsWith('data:') && coma !== -1) base64 = base64.slice(coma + 1);
+
+        const buffer = Buffer.from(base64, 'base64');
+        if (!buffer.length) throw new Error('El archivo está vacío o no se pudo leer.');
+        if (buffer.length > 20 * 1024 * 1024) throw new Error('El archivo supera el límite de 20 MB.');
+
+        temp = path.join(DIR_RESPALDOS, `tmp-import-${Date.now()}.db`);
+        fs.writeFileSync(temp, buffer);
+        validarCopiaSQLite(temp);
+
+        // Copia de seguridad interna obligatoria antes de tocar los datos.
+        const respaldoPrevio = await crearRespaldoInterno('antes_de_importar');
+
+        restaurando = true;
+        try {
+            db.close();
+            fs.rmSync(DB_PATH + '-wal', { force: true });
+            fs.rmSync(DB_PATH + '-shm', { force: true });
+            fs.copyFileSync(temp, DB_PATH);
+            reabrirBaseDeDatos();
+        } catch (e) {
+            // Si algo falla al aplicar, se recupera la base anterior.
+            try { db.close(); } catch {}
+            try {
+                fs.rmSync(DB_PATH + '-wal', { force: true });
+                fs.rmSync(DB_PATH + '-shm', { force: true });
+                fs.copyFileSync(path.join(DIR_RESPALDOS, respaldoPrevio), DB_PATH);
+                reabrirBaseDeDatos();
+            } catch (e2) {
+                console.error('Error al revertir la restauración:', e2);
+            }
+            throw new Error('No se pudo aplicar la copia; se restauraron los datos anteriores. ' + e.message);
+        } finally {
+            restaurando = false;
+        }
+
+        // Se conserva también una copia del archivo importado, como auditoría.
+        const nombreImportado = `importado_${selloHora()}.db`;
+        fs.renameSync(temp, path.join(DIR_RESPALDOS, nombreImportado));
+        temp = null;
+
+        res.redirect('/copia-seguridad?importado=1'
+            + '&archivo=' + encodeURIComponent(path.basename(nombreOriginal))
+            + '&respaldo=' + encodeURIComponent(respaldoPrevio));
+    } catch (e) {
+        if (temp) fs.rm(temp, { force: true }, () => {});
+        res.redirect('/copia-seguridad?error=' + encodeURIComponent(e.message));
+    }
 });
 
 // ── INICIO ────────────────────────────────────────────────────────────────────
