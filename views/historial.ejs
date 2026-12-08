@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial de Organigramas</title>
     <style>
         :root { --primary:#007bff; --light:#f8f9fa; --tesoros:#2A6B77; --smm:#9B6D17; --nvc:#942926; }
@@ -67,14 +68,10 @@
 
         .empty { text-align:center; color:#aaa; padding:60px 20px; font-size:1em; }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
-<nav>
-    <a href="/organigrama">📋 Organigrama</a>
-    <a href="/historial" class="active">📅 Historial</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'historial' }) %>
 <!-- Modal cambiar fecha -->
 <div class="modal-bg" id="modalFecha">
     <div class="modal">
@@ -126,7 +123,7 @@
                 <button class="btn btn-fecha" onclick="abrirModalFecha('<%= s.fecha %>')">📅 Fecha</button>
                 <a href="/historial/editar/<%= s.fecha %>" class="btn btn-edit">✏️ Editar</a>
                 <a href="/exportar/<%= s.fecha %>" class="btn btn-exp">📄 Exportar</a>
-                <form action="/historial/borrar/<%= s.fecha %>" method="POST" style="display:inline"
+                <form action="/historial/borrar/<%= s.fecha %>" method="POST"
                       onsubmit="return confirm('¿Borrar el organigrama del <%= s.fecha %>? Esto eliminará también el historial de esa semana.')">
                     <button type="submit" class="btn btn-del">🗑</button>
                 </form>

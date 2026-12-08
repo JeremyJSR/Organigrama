@@ -1,0 +1,519 @@
+/* ─────────────────────────────────────────────────────────────
+   Capa responsive compartida
+   Solo presentación: no altera lógica, rutas ni datos.
+   Se carga después de los estilos propios de cada vista para
+   poder ajustar únicamente lo necesario en pantallas pequeñas.
+   ───────────────────────────────────────────────────────────── */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img, canvas, svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* ── Navegación ─────────────────────────────────────────────
+   En escritorio conserva la barra superior con etiquetas.
+   En móvil se convierte en barra inferior fija (más abajo). */
+nav {
+    flex-wrap: wrap;
+    justify-content: center;
+}
+nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.15s ease, color 0.15s ease,
+                border-color 0.15s ease, box-shadow 0.15s ease;
+}
+nav a.active {
+    box-shadow: 0 3px 10px rgba(0, 123, 255, 0.18);
+}
+.nav-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.nav-ico svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+}
+.nav-label-corto {
+    display: none;
+}
+
+/* Icono de la sección Nuestra Vida Cristiana */
+.sec-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sec-ico {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+/* Los avisos flotantes nunca deben superar el ancho de la pantalla */
+.toast,
+.toast-ok,
+.toast-err {
+    max-width: calc(100vw - 24px);
+    text-align: center;
+}
+
+/* Evitar que textos largos (nombres, títulos) rompan el layout */
+h1, h2, h3,
+.fila-label,
+.parte-val,
+.perfil-info h2 {
+    overflow-wrap: anywhere;
+}
+
+/* Perfil de participante (mismos valores que tenía en línea) */
+.perfil-info {
+    flex: 1;
+    min-width: 0;
+}
+.perfil-edit {
+    text-decoration: none;
+    background: #6c757d;
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 0.83em;
+    font-weight: bold;
+    align-self: center;
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+
+    /* El box-sizing border-box evita desbordes al combinar
+       anchos porcentuales con padding en móvil. */
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    /* ── Barra inferior fija ────────────────────────────────── */
+    nav {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 300;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-around;
+        gap: 2px;
+        margin: 0;
+        padding: 7px 6px calc(7px + env(safe-area-inset-bottom, 0px));
+        background: rgba(255, 255, 255, 0.97);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid #e2e6ea;
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    }
+    nav a {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 3px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: #6b7684;
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1.1;
+        text-align: center;
+        box-shadow: none;
+    }
+    nav a.active,
+    nav a:hover {
+        background: rgba(0, 123, 255, 0.09);
+        color: var(--primary);
+        border-color: transparent;
+        box-shadow: none;
+    }
+    nav .nav-ico svg {
+        width: 22px;
+        height: 22px;
+    }
+    nav .nav-label {
+        display: none;
+    }
+    nav .nav-label-corto {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    body {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ── Controles táctiles y legibles ──────────────────────── */
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+        font-size: 16px !important; /* evita el zoom automático de iOS */
+        min-height: 44px;
+    }
+    textarea {
+        min-height: 90px;
+    }
+    button,
+    .btn,
+    .btn-info,
+    .caps-btn,
+    .no-aplica-btn,
+    .btn-save,
+    .btn-guardar,
+    .btn-dl,
+    .btn-exp-all {
+        min-height: 44px;
+    }
+    .btn-info {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        font-size: 1em;
+    }
+    .hist-cerrar {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 1.5em;
+    }
+
+    /* ── Estructura general ─────────────────────────────────── */
+    .page,
+    .page-body {
+        padding: 14px 12px 40px;
+    }
+    .card {
+        padding: 16px;
+        border-radius: 12px;
+    }
+    h1 {
+        font-size: 1.25em;
+    }
+    .toast,
+    .toast-ok,
+    .toast-err {
+        top: auto !important;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        animation: none;
+        padding: 12px 18px;
+        font-size: 0.92em;
+    }
+
+    /* ── Organigrama ────────────────────────────────────────── */
+    .fecha-wrap {
+        padding: 14px;
+        gap: 10px;
+    }
+    .fecha-wrap label {
+        width: 100%;
+        white-space: normal;
+    }
+    .fecha-wrap input[type="date"] {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    .sc-toggle {
+        margin-left: 0;
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .fila,
+    .fila.simple,
+    .fila.con-texto,
+    .fila.doble,
+    .fila.triple,
+    .fila.con-toggle {
+        grid-template-columns: 1fr !important;
+        align-items: stretch;
+        gap: 6px;
+        padding: 12px 14px;
+    }
+    .fila > * {
+        min-width: 0;
+    }
+    .fila-label {
+        font-size: 0.92em;
+    }
+    .sub-labels {
+        display: none;
+    }
+    .select-wrap {
+        gap: 8px;
+    }
+    .modalidad-wrap {
+        flex-wrap: wrap;
+        gap: 8px 14px;
+    }
+    .modalidad-wrap label {
+        white-space: normal;
+        min-height: 32px;
+    }
+    .hist-modal {
+        width: 95vw;
+        padding: 18px;
+    }
+    #histCuerpo {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .hist-tabla th,
+    .hist-tabla td {
+        padding: 8px 6px;
+    }
+    .hist-tabla th:first-child,
+    .hist-tabla td:first-child,
+    .hist-tabla th:last-child,
+    .hist-tabla td:last-child {
+        white-space: nowrap;
+    }
+
+    /* ── Formularios de participante ────────────────────────── */
+    .grid-form {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .toggle-wrap {
+        padding: 12px 14px;
+        min-height: 48px;
+    }
+    .toggle-wrap input[type="checkbox"] {
+        width: 24px;
+        height: 24px;
+    }
+    .check-item {
+        padding: 12px;
+        min-height: 44px;
+    }
+    .seccion {
+        padding: 14px;
+    }
+
+    /* ── Lista de participantes: tabla → tarjetas ───────────── */
+    .buscador-wrap {
+        width: 100%;
+        max-width: none;
+        margin-bottom: 16px;
+    }
+    .tabla-wrap {
+        overflow: visible;
+    }
+    .tabla-cards {
+        min-width: 0;
+        width: 100%;
+        table-layout: auto;
+        border-collapse: separate;
+    }
+    .tabla-cards colgroup,
+    .tabla-cards thead {
+        display: none;
+    }
+    .tabla-cards tbody,
+    .tabla-cards tbody tr,
+    .tabla-cards tbody td {
+        display: block;
+        width: 100%;
+    }
+    .tabla-cards tbody tr {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 8px 14px;
+        margin-bottom: 12px;
+        background: #fff;
+    }
+    .tabla-cards tbody tr:hover td {
+        background: transparent;
+    }
+    .tabla-cards tbody td {
+        height: auto;
+        padding: 6px 0;
+        border-bottom: 1px solid #f5f5f5;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+    }
+    .tabla-cards tbody td:last-child {
+        border-bottom: none;
+    }
+    .tabla-cards tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72em;
+        font-weight: 700;
+        color: #999;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 3px;
+    }
+    .tabla-cards tbody td[data-label="Nombre"] {
+        font-size: 1.05em;
+        padding-bottom: 8px;
+    }
+    .tabla-cards tbody td[data-label="Nombre"]::before {
+        display: none;
+    }
+    .tabla-cards tbody tr.fila-vacia {
+        border: none;
+        padding: 8px 0;
+        background: transparent;
+    }
+    .tabla-cards tbody tr.fila-vacia td {
+        border: none;
+        padding: 0;
+    }
+    .acciones {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .acciones .btn {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+    #caps-panel {
+        max-width: calc(100vw - 24px);
+    }
+
+    /* ── Historial de semanas ───────────────────────────────── */
+    .semana-head {
+        flex-wrap: wrap;
+    }
+    .semana-fecha {
+        width: 100%;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 10px 14px;
+    }
+    .semana-fecha .dia {
+        font-size: 1.35em;
+    }
+    .semana-head-info {
+        width: 100%;
+        padding: 10px 14px 0;
+        font-size: 0.82em;
+    }
+    .semana-head-btns {
+        width: 100%;
+        padding: 10px 14px 14px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .semana-head-btns form {
+        display: flex;
+    }
+    .semana-head-btns .btn {
+        width: 100%;
+        text-align: center;
+    }
+    .semana-body {
+        grid-template-columns: 1fr;
+    }
+    .grupo {
+        border-right: none;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .grupo:last-child {
+        border-bottom: none;
+    }
+    .parte {
+        gap: 12px;
+    }
+    .parte-label {
+        max-width: 45%;
+    }
+    .parte-val {
+        max-width: 55%;
+    }
+    .modal {
+        padding: 20px;
+    }
+    .modal-btns {
+        flex-direction: column-reverse;
+    }
+    .modal-btns .btn {
+        width: 100%;
+    }
+
+    /* ── Perfil e historial de un participante ──────────────── */
+    .perfil {
+        flex-wrap: wrap;
+        padding: 18px;
+        gap: 14px;
+    }
+    .perfil-avatar {
+        width: 48px;
+        height: 48px;
+        font-size: 1.3em;
+    }
+    .perfil-info {
+        flex: 1 1 calc(100% - 62px);
+    }
+    .perfil-edit {
+        flex: 1 1 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        align-self: stretch;
+        min-height: 44px;
+    }
+    .tabla-historial th,
+    .tabla-historial td {
+        padding: 8px 6px;
+    }
+    .tabla-historial td {
+        overflow-wrap: anywhere;
+    }
+
+    /* ── Exportar hojas S-89 ────────────────────────────────── */
+    .cabecera {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .cabecera h1 {
+        font-size: 1.05em;
+    }
+    .btn-exp-all {
+        width: 100%;
+    }
+    .slips-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        justify-items: center;
+    }
+    .slip {
+        width: 310px;
+        max-width: 100%;
+    }
+    .btn-dl {
+        width: 100%;
+        max-width: 310px;
+    }
+}

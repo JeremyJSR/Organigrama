@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Participantes</title>
     <style>
         :root { --primary: #007bff; --light: #f8f9fa; }
@@ -75,6 +76,7 @@
                               color: #aaa; pointer-events: none; font-size: 0.9em; }
         tr.oculto-busqueda { display: none; }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
 
@@ -96,14 +98,14 @@ function filaParticipante(u, caps) {
         : `<span style="color:#ccc;font-size:0.82em">—</span>`;
     const nombreEsc = u.nombre.replace(/'/g, "\\'");
     return `<tr id="fila-${u.id}">
-        <td title="${u.nombre}"><strong>${u.nombre}</strong></td>
-        <td><span class="sx ${sxClass}">${sxLetra}</span></td>
-        <td>${capsHtml}</td>
-        <td class="notas" title="${u.notas || ''}">${u.notas || '—'}</td>
-        <td>
+        <td title="${u.nombre}" data-label="Nombre"><strong>${u.nombre}</strong></td>
+        <td data-label="Sexo"><span class="sx ${sxClass}">${sxLetra}</span></td>
+        <td data-label="Responsabilidades">${capsHtml}</td>
+        <td class="notas" title="${u.notas || ''}" data-label="Notas">${u.notas || '—'}</td>
+        <td data-label="Disponibilidad">
             <button class="btn ${dispClass}" onclick="toggleDisp(${u.id}, this)">${dispTxt}</button>
         </td>
-        <td>
+        <td data-label="Acciones">
             <div class="acciones">
                 <a href="/participantes/editar/${u.id}" class="btn btn-edit">Editar</a>
                 <a href="/participantes/historial/${u.id}" class="btn" style="background:#17a2b8;color:white;">Historial</a>
@@ -120,12 +122,7 @@ function colGroup() {
 }
 %>
 
-<nav>
-    <a href="/organigrama">📋 Organigrama</a>
-    <a href="/historial">📅 Historial</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes" class="active">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'participantes' }) %>
 <div class="page-body">
 <div class="card">
     <div class="buscador-wrap">
@@ -135,7 +132,7 @@ function colGroup() {
 
     <h2 id="titulo-disp">Disponibles (<%= disponibles.length %>)</h2>
     <div class="tabla-wrap">
-        <table>
+        <table class="tabla-cards">
             <%- colGroup() %>
             <thead><tr>
                 <th>Nombre</th><th>Sexo</th><th>Responsabilidades</th>
@@ -143,7 +140,7 @@ function colGroup() {
             </tr></thead>
             <tbody id="tbody-disp">
                 <% if (disponibles.length === 0) { %>
-                    <tr><td colspan="6"><span class="empty">No hay participantes disponibles.</span></td></tr>
+                    <tr class="fila-vacia"><td colspan="6"><span class="empty">No hay participantes disponibles.</span></td></tr>
                 <% } else { disponibles.forEach(u => { %>
                     <%- filaParticipante(u, getCaps(u.id)) %>
                 <% }) } %>
@@ -155,7 +152,7 @@ function colGroup() {
     <div class="seccion-nd">
         <h2 class="nd" id="titulo-no-disp">No Disponibles (<%= noDisponibles.length %>)</h2>
         <div class="tabla-wrap">
-            <table>
+            <table class="tabla-cards">
                 <%- colGroup() %>
                 <thead><tr>
                     <th>Nombre</th><th>Sexo</th><th>Responsabilidades</th>

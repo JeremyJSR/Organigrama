@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Organigrama Semanal</title>
     <style>
         :root {
@@ -121,15 +122,11 @@
         .toast-ok  { background: #28a745; color: white; }
         @keyframes fadeIn { from { opacity:0; top:50px; } to { opacity:1; top:70px; } }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
 
-<nav>
-    <a href="/organigrama" class="active">📋 Organigrama</a>
-    <a href="/historial">📅 Historial</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'organigrama' }) %>
 
 <%
 function opts(lista, campo) {
@@ -251,7 +248,24 @@ function sel(nombre, lista, campo) {
 
     <!-- NUESTRA VIDA CRISTIANA -->
     <div class="card">
-        <div class="sec-header sec-nvc">✝️ Nuestra Vida Cristiana</div>
+        <div class="sec-header sec-nvc">
+            <svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <g fill="currentColor">
+                    <circle cx="7" cy="9.8" r="3.1"/>
+                    <circle cx="11" cy="8.4" r="3.3"/>
+                    <circle cx="15" cy="9.8" r="3.1"/>
+                    <rect x="6.2" y="9.2" width="9.6" height="4.6" rx="2.3"/>
+                    <circle cx="18.6" cy="8.6" r="2.6"/>
+                    <ellipse cx="17.2" cy="5.9" rx="1.25" ry="0.75" transform="rotate(-22 17.2 5.9)"/>
+                    <rect x="7.4" y="13" width="1.7" height="4.2" rx="0.85"/>
+                    <rect x="10.9" y="13" width="1.7" height="4.2" rx="0.85"/>
+                    <rect x="14.4" y="13" width="1.7" height="4.2" rx="0.85"/>
+                    <circle cx="4.8" cy="9.4" r="1.1"/>
+                </g>
+                <circle cx="19.4" cy="8.1" r="0.5" fill="var(--nvc)"/>
+            </svg>
+            Nuestra Vida Cristiana
+        </div>
         <div class="fila con-texto">
             <span class="fila-label">NVC 1</span>
             <input type="text" name="nvc1_titulo" placeholder="Título de la parte..." value="<%= editData ? (editData.nvc1_titulo||'') : '' %>">

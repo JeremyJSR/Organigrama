@@ -1,0 +1,63 @@
+<nav aria-label="Navegación principal">
+    <a href="/organigrama"
+       class="<%= typeof active !== 'undefined' && active === 'organigrama' ? 'active' : '' %>"
+       aria-label="Organigrama">
+        <span class="nav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.2" y="4.8" width="17.6" height="15.4" rx="2.4"/>
+                <path d="M7.8 2.8v4M16.2 2.8v4M3.2 9.2h17.6"/>
+                <path d="M7.5 12.6h2.2M14.3 12.6h2.2M7.5 16.2h2.2M14.3 16.2h2.2"/>
+            </svg>
+        </span>
+        <span class="nav-label" aria-hidden="true">Organigrama</span>
+        <span class="nav-label-corto" aria-hidden="true">Organigrama</span>
+    </a>
+
+    <% if (typeof mostrarHistorial === 'undefined' || mostrarHistorial) { %>
+    <a href="/historial"
+       class="<%= typeof active !== 'undefined' && active === 'historial' ? 'active' : '' %>"
+       aria-label="Historial">
+        <span class="nav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.6 12a8.4 8.4 0 1 0 2.5-6"/>
+                <path d="M3.4 3.6v5.2h5.2"/>
+                <path d="M12 7.8V12l2.8 1.7"/>
+            </svg>
+        </span>
+        <span class="nav-label" aria-hidden="true">Historial</span>
+        <span class="nav-label-corto" aria-hidden="true">Historial</span>
+    </a>
+    <% } %>
+
+    <a href="/usuarios"
+       class="<%= typeof active !== 'undefined' && active === 'usuarios' ? 'active' : '' %>"
+       aria-label="Registrar participante">
+        <span class="nav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="8" r="3.2"/>
+                <path d="M3.2 19.6c0-3 2.6-5.2 5.8-5.2 1.2 0 2.3.3 3.2.9"/>
+                <path d="M17.5 14v6M14.5 17h6"/>
+            </svg>
+        </span>
+        <span class="nav-label" aria-hidden="true">Registrar</span>
+        <span class="nav-label-corto" aria-hidden="true">Registrar</span>
+    </a>
+
+    <a href="/participantes"
+       class="<%= typeof active !== 'undefined' && active === 'participantes' ? 'active' : '' %>"
+       aria-label="Lista de participantes">
+        <span class="nav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="8" r="3.2"/>
+                <path d="M3.2 19.6c0-3 2.6-5.2 5.8-5.2s5.8 2.2 5.8 5.2"/>
+                <path d="M16.2 5.5a3 3 0 0 1 0 5.8M17.8 14.7c2.1.5 3.6 2.1 3.6 4.9"/>
+            </svg>
+        </span>
+        <span class="nav-label" aria-hidden="true">Lista</span>
+        <span class="nav-label-corto" aria-hidden="true">Participantes</span>
+    </a>
+</nav>

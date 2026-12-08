@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exportar Hojas S-89 — <%= fechaStr %></title>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
@@ -121,14 +122,10 @@
             margin-top: 10px;
         }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
-<nav>
-    <a href="/organigrama">📋 Organigrama</a>
-    <a href="/historial">📅 Historial</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'historial' }) %>
 
 <div class="page">
     <div class="cabecera">

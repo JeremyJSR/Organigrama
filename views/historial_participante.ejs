@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial de <%= participante.nombre %></title>
     <style>
         :root { --primary:#007bff; --light:#f8f9fa; }
@@ -42,21 +43,17 @@
         .tipo-col  { font-weight:600; color:#2c3e50; }
         .empty { color:#aaa; font-style:italic; text-align:center; padding:30px; }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
-<nav>
-    <a href="/organigrama">📋 Organigrama</a>
-    <a href="/historial">📅 Historial</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'participantes' }) %>
 <div class="page">
     <!-- Perfil -->
     <div class="perfil">
         <div class="perfil-avatar <%= participante.sexo === 'H' ? 'av-h' : 'av-m' %>">
             <%= participante.sexo === 'H' ? 'H' : 'M' %>
         </div>
-        <div class="perfil-info" style="flex:1">
+        <div class="perfil-info">
             <h2><%= participante.nombre %></h2>
             <div class="badges">
                 <% if (participante.rango === 'Nombrado') { %>
@@ -70,7 +67,7 @@
                 <div class="notas-box">📝 <%= participante.notas %></div>
             <% } %>
         </div>
-        <a href="/participantes/editar/<%= participante.id %>" style="text-decoration:none;background:#6c757d;color:white;padding:7px 14px;border-radius:7px;font-size:0.83em;font-weight:bold;align-self:center;">Editar</a>
+        <a href="/participantes/editar/<%= participante.id %>" class="perfil-edit">Editar</a>
     </div>
 
     <!-- Historial -->
@@ -79,7 +76,7 @@
         <% if (historial.length === 0) { %>
             <div class="empty">Sin asignaciones registradas todavía.</div>
         <% } else { %>
-        <table>
+        <table class="tabla-historial">
             <thead>
                 <tr>
                     <th>Fecha</th>

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar Participante</title>
     <style>
         :root { --primary: #007bff; --success: #28a745; --light: #f8f9fa; }
@@ -35,13 +36,10 @@
         .btn-cancel { display: block; text-align: center; margin-top: 12px; color: #6c757d; text-decoration: none; font-size: 0.9em; }
         .btn-cancel:hover { text-decoration: underline; }
     </style>
+    <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
-<nav>
-    <a href="/organigrama">📋 Organigrama</a>
-    <a href="/usuarios">+ Participante</a>
-    <a href="/participantes" class="active">Lista</a>
-</nav>
+<%- include('partials/nav', { active: 'participantes', mostrarHistorial: false }) %>
 <div class="page-body">
 <div class="card">
     <h1>Editar: <%= participante.nombre %></h1>
