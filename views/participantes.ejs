@@ -12,22 +12,23 @@
         nav a { padding: 7px 16px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.88em; background: var(--light); color: #555; border: 1px solid #ddd; }
         nav a.active, nav a:hover { background: var(--primary); color: white; border-color: var(--primary); }
         .page-body { padding: 30px; }
-        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); max-width: 960px; margin: auto; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); max-width: 1200px; margin: auto; }
         h2 { color: #2c3e50; margin: 0 0 12px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; font-size: 1.1em; }
         h2.nd { border-color: #aaa; color: #777; }
 
-        .tabla-wrap { overflow-x: auto; margin-bottom: 30px; }
-        table { width: 100%; min-width: 700px; border-collapse: collapse; table-layout: fixed; }
+        .tabla-wrap { overflow-x: auto; margin-bottom: 30px; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; }
         col.c-nombre { width: 200px; }
         col.c-sexo   { width: 60px;  }
-        col.c-caps   { width: 140px; }
-        col.c-notas  { width: 160px; }
-        col.c-disp   { width: 150px; }
-        col.c-acc    { width: 130px; }
+        col.c-caps   { width: 130px; }
+        col.c-notas  { width: 140px; }
+        col.c-disp   { width: 140px; }
+        col.c-acc    { width: 230px; }
 
         th { background: var(--primary); color: white; padding: 11px 14px; text-align: left; font-size: 0.85em; white-space: nowrap; }
         td { padding: 0 14px; height: 48px; border-bottom: 1px solid #eee; vertical-align: middle;
              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        td[data-label="Acciones"] { overflow: visible; text-overflow: clip; }
         tr:last-child td { border-bottom: none; }
         tr:hover td { background: #fafafa; }
         .seccion-nd .tabla-wrap { opacity: 0.72; }
@@ -74,7 +75,8 @@
         .buscador-wrap input:focus { border-color: var(--primary); outline: none; }
         .buscador-wrap .ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
                               color: #aaa; pointer-events: none; font-size: 0.9em; }
-        tr.oculto-busqueda { display: none; }
+        /* Debe ganar al display:block de las tarjetas en móvil (responsive.css) */
+        tr.oculto-busqueda { display: none !important; }
     </style>
     <link rel="stylesheet" href="/css/responsive.css">
 </head>
@@ -184,39 +186,78 @@ function colGroup() {
         // Mover la fila a la sección correcta sin recargar
         const tbodyDisp   = document.getElementById('tbody-disp');
         const tbodyNoDisp = document.getElementById('tbody-no-disp');
-        if (data.disponible === 1) {
-            tbodyDisp.appendChild(fila);
-        } else {
-            tbodyNoDisp.appendChild(fila);
+        const destino = data.disponible === 1 ? tbodyDisp : tbodyNoDisp;
+        if (!destino) {
+            // No existe la sección destino (p. ej. aún no había "No Disponibles"):
+            // recargamos para que el servidor pinte ambas secciones correctamente.
+            location.reload();
+            return;
         }
+        destino.appendChild(fila);
+        limpiarVacio(tbodyDisp);
+        limpiarVacio(tbodyNoDisp);
         actualizarContadores();
+        reaplicarFiltro();
     }
 
     async function borrar(id, nombre, btn) {
         if (!confirm(`¿Seguro que quieres eliminar a ${nombre}?\nEsta acción no se puede deshacer.`)) return;
         const res = await fetch(`/participantes/borrar/${id}`, { method: 'POST' });
         if ((await res.json()).ok) {
-            document.getElementById(`fila-${id}`).remove();
+            const fila = document.getElementById(`fila-${id}`);
+            const tbody = fila ? fila.parentElement : null;
+            if (fila) fila.remove();
+            if (tbody) limpiarVacio(tbody);
             actualizarContadores();
+        }
+    }
+
+    function limpiarVacio(tbody) {
+        if (!tbody) return;
+        const filas = tbody.querySelectorAll('tr:not(.fila-vacia)');
+        const vacia = tbody.querySelector('tr.fila-vacia');
+        if (filas.length === 0 && !vacia) {
+            const tr = document.createElement('tr');
+            tr.className = 'fila-vacia';
+            tr.innerHTML = '<td colspan="6"><span class="empty">No hay participantes en esta sección.</span></td>';
+            tbody.appendChild(tr);
+        } else if (filas.length > 0 && vacia) {
+            vacia.remove();
         }
     }
 
     function actualizarContadores() {
         const nd = document.getElementById('titulo-no-disp');
         const d  = document.getElementById('titulo-disp');
-        const nd_n = document.getElementById('tbody-no-disp').querySelectorAll('tr').length;
-        const d_n  = document.getElementById('tbody-disp').querySelectorAll('tr').length;
-        if (d)  d.textContent  = `Disponibles (${d_n})`;
-        if (nd) nd.textContent = `No Disponibles (${nd_n})`;
+        const tbodyND = document.getElementById('tbody-no-disp');
+        const tbodyD  = document.getElementById('tbody-disp');
+        if (d && tbodyD)   d.textContent  = `Disponibles (${tbodyD.querySelectorAll('tr:not(.fila-vacia)').length})`;
+        if (nd && tbodyND) nd.textContent = `No Disponibles (${tbodyND.querySelectorAll('tr:not(.fila-vacia)').length})`;
+    }
+
+    // Búsqueda insensible a mayúsculas y acentos
+    function normalizarTexto(txt) {
+        return String(txt || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
     }
 
     function filtrar(q) {
-        q = q.trim().toLowerCase();
+        const termino = normalizarTexto(q);
         document.querySelectorAll('tbody tr').forEach(tr => {
+            if (tr.classList.contains('fila-vacia')) return;
             const nombre = tr.querySelector('td strong');
             if (!nombre) return;
-            tr.classList.toggle('oculto-busqueda', q && !nombre.textContent.toLowerCase().includes(q));
+            const coincide = normalizarTexto(nombre.textContent).includes(termino);
+            tr.classList.toggle('oculto-busqueda', termino !== '' && !coincide);
         });
+    }
+
+    function reaplicarFiltro() {
+        const input = document.getElementById('buscador');
+        if (input && input.value.trim() !== '') filtrar(input.value);
     }
 
     const panel  = document.getElementById('caps-panel');

@@ -24,9 +24,10 @@
         .dato span { display: block; font-size: 0.74em; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: #8a949e; margin-bottom: 4px; }
         .dato strong { font-size: 1.05em; color: #2c3e50; }
         .backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
-        .bloque { background: var(--light); padding: 20px; border-radius: 12px; border: 1px solid #e1e4e8; }
+        .bloque { background: var(--light); padding: 20px; border-radius: 12px; border: 1px solid #e1e4e8; min-width: 0; }
         .bloque > p { margin: 0 0 16px; font-size: 0.9em; color: #5b6672; line-height: 1.45; }
-        .btn-backup { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 16px;
+        .btn-backup { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 100%;
+                      box-sizing: border-box; padding: 13px 16px;
                       border: none; border-radius: 8px; color: white; font-size: 1em; font-weight: bold; cursor: pointer;
                       text-decoration: none; font-family: inherit; }
         .btn-primario { background: var(--primary); }
