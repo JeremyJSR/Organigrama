@@ -8,3 +8,25 @@ respaldos/
 *.db-wal
 *.db-shm
 .env
+# Android / Capacitor
+mobile/android/.gradle/
+mobile/android/.idea/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/capacitor-cordova-android-plugins/build/
+*.jks
+*.keystore
+keystore.properties
+
+# Firma de la app Android (no subir)
+mobile/keystore/
+
+# Copias generadas por mobile\sync-node.ps1
+mobile/www/nodejs/app.js
+mobile/www/nodejs/lib/
+mobile/www/nodejs/views/
+mobile/www/nodejs/public/
+
+# Log de compilación
+mobile/build-release.log

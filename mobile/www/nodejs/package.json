@@ -1,0 +1,15 @@
+{
+  "name": "organigrama-movil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor local de Organigrama para Android",
+  "main": "index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ejs": "5.0.2",
+    "express": "5.2.1"
+  }
+}

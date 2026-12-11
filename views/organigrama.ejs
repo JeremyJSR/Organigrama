@@ -83,11 +83,17 @@
         .no-aplica-btn { background: none; border: 1px solid #ccc; color: #999; padding: 6px 12px;
                          border-radius: 6px; font-size: 0.78em; font-weight: bold; cursor: pointer;
                          white-space: nowrap; transition: 0.15s; }
-        .no-aplica-btn:hover { border-color: #dc3545; color: #dc3545; }
+        /* Solo en dispositivos con puntero real: en táctil el :hover se queda
+           "pegado" tras el toque y hacía parecer activo el botón desmarcado. */
+        @media (hover: hover) {
+            .no-aplica-btn:hover { border-color: #dc3545; color: #dc3545; }
+        }
         .no-aplica-btn.activo { background: #f8d7da; border-color: #dc3545; color: #dc3545; }
 
-        /* Fila bloqueada */
-        .fila.bloqueada { opacity: 0.35; pointer-events: none; background: #fafafa; }
+        /* Fila bloqueada: se atenúan los campos, pero el botón "No aplica"
+           debe seguir siendo pulsable para poder desmarcarlo. */
+        .fila.bloqueada { background: #fafafa; }
+        .fila.bloqueada > :not(.fila-label) { opacity: 0.35; pointer-events: none; }
         .fila.bloqueada select, .fila.bloqueada input { background: #f0f0f0; }
 
         /* Botón info historial */
@@ -179,6 +185,8 @@ function sel(nombre, lista, campo) {
     </div>
 
     <form id="formOrganigrama" action="/organigrama/guardar" method="POST">
+    <input type="hidden" name="_na3"  id="_na3"  value="<%= editData && editData._na3  ? '1' : '' %>">
+    <input type="hidden" name="_nvc2" id="_nvc2" value="<%= editData && editData._nvc2 ? '1' : '' %>">
 
     <!-- PRESIDENCIA / ORACIÓN -->
     <div class="card">
@@ -366,9 +374,11 @@ function sel(nombre, lista, campo) {
         const btn  = document.getElementById('btnNA3');
         const activo = btn.classList.toggle('activo');
         fila.classList.toggle('bloqueada', activo);
+        const oculto = document.getElementById('_na3');
+        if (oculto) oculto.value = activo ? '1' : '';
         if (activo) {
             fila.querySelectorAll('select').forEach(s => s.value = '');
-            fila.querySelector('input') && (fila.querySelector('input').value = '');
+            fila.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
         }
     }
 
@@ -377,11 +387,13 @@ function sel(nombre, lista, campo) {
         const fila = document.getElementById('filaNVC2');
         const btn  = document.getElementById('btnNVC2');
         const activo = btn.classList.toggle('activo');
+        fila.classList.toggle('bloqueada', activo);
+        const oculto = document.getElementById('_nvc2');
+        if (oculto) oculto.value = activo ? '1' : '';
         fila.querySelectorAll('select, input[type="text"]').forEach(el => {
             el.disabled = activo;
             if (activo) el.value = '';
         });
-        fila.style.opacity = activo ? '0.35' : '1';
     }
 
     // Visita del Superintendente de Circuito
