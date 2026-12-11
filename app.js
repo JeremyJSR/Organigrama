@@ -1,17 +1,38 @@
 const express = require('express');
-const Database = require('better-sqlite3');
+const { abrirBaseDeDatos, modoActivoActual } = require('./lib/db');
 const path = require('path');
 const fs = require('fs');
 const app = express();
 
-const DB_PATH = path.join(__dirname, 'organigrama.db');
-const DIR_RESPALDOS = path.join(__dirname, 'respaldos');
+// En desarrollo se usan las rutas de siempre (junto a app.js). El lanzador de
+// la versión portable define ORGANIGRAMA_DATA_DIR=%APPDATA%\Organigrama para
+// que los datos sobrevivan a las actualizaciones y a mover la carpeta.
+const DATA_DIR = process.env.ORGANIGRAMA_DATA_DIR || __dirname;
+const DB_PATH = path.join(DATA_DIR, 'organigrama.db');
+const DIR_RESPALDOS = path.join(DATA_DIR, 'respaldos');
+fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(DIR_RESPALDOS, { recursive: true });
 
-let db = new Database(DB_PATH);
+let db = abrirBaseDeDatos(DB_PATH);
 
+app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Comprobación de vida para el lanzador.
+app.get('/health', (req, res) => res.json({
+    ok: true,
+    pid: process.pid,
+    node: process.version,
+    db: DB_PATH,
+    sqlite: modoActivoActual(),
+    tz: (() => {
+        try { return Intl.DateTimeFormat().resolvedOptions().timeZone; }
+        catch (e) { return null; }
+    })(),
+    offset: new Date().getTimezoneOffset()
+}));
+app.get('/', (req, res) => res.redirect('/organigrama'));
 // Límite ampliado para poder recibir la base de datos codificada en base64.
 app.use(express.urlencoded({ extended: true, limit: '30mb' }));
 
@@ -157,7 +178,7 @@ function validarCopiaSQLite(ruta) {
 
     let prueba;
     try {
-        prueba = new Database(ruta, { readonly: true, fileMustExist: true });
+        prueba = abrirBaseDeDatos(ruta, { readonly: true, fileMustExist: true });
     } catch (e) {
         throw new Error('No se pudo abrir el archivo como base de datos: ' + e.message);
     }
@@ -204,7 +225,7 @@ async function crearRespaldoInterno(prefijo) {
 }
 
 function reabrirBaseDeDatos() {
-    db = new Database(DB_PATH);
+    db = abrirBaseDeDatos(DB_PATH);
     prepararBaseDeDatos();
     // Comprobación rápida de que la base responde.
     db.prepare('SELECT COUNT(*) AS c FROM participantes').get();
@@ -646,6 +667,18 @@ app.post('/copia-seguridad/importar', async (req, res) => {
 });
 
 // ── INICIO ────────────────────────────────────────────────────────────────────
-app.listen(3000, '0.0.0.0', () => {
-    console.log('Servidor listo en http://localhost:3000/organigrama');
+const HOST = process.env.ORGANIGRAMA_HOST || '0.0.0.0';
+const PORT = Number(process.env.ORGANIGRAMA_PORT || 3000);
+
+const servidor = app.listen(PORT, HOST, () => {
+    console.log(`Servidor listo en http://${HOST}:${PORT}/organigrama`);
+});
+
+servidor.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+        console.error(`El puerto ${PORT} ya está en uso. ¿Hay otra copia de Organigrama abierta?`);
+        process.exit(2);
+    }
+    console.error(error);
+    process.exit(1);
 });

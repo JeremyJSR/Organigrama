@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exportar Hojas S-89 — <%= fechaStr %></title>
-    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="/vendor/html2canvas.min.js"></script>
     <style>
         :root { --primary:#007bff; --light:#f8f9fa; }
         * { box-sizing:border-box; }
@@ -210,12 +210,25 @@
         return html2canvas(el, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
     }
 
+    // En Android, el WebView no descarga enlaces data: sin ayuda nativa.
+    // La interfaz AndroidOrganigrama guarda el PNG en la carpeta Descargas.
+    function guardarImagen(nombre, dataUrl) {
+        if (window.AndroidOrganigrama && typeof window.AndroidOrganigrama.guardarImagen === 'function') {
+            window.AndroidOrganigrama.guardarImagen(nombre, dataUrl);
+            return;
+        }
+        const link = document.createElement('a');
+        link.download = nombre;
+        link.href = dataUrl;
+        link.click();
+    }
+
     async function descargarUna(idx, nombre) {
         const canvas = await capturar(idx);
-        const link   = document.createElement('a');
-        link.download = `S89_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`;
-        link.href    = canvas.toDataURL('image/png');
-        link.click();
+        guardarImagen(
+            `S89_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`,
+            canvas.toDataURL('image/png')
+        );
     }
 
     async function exportarTodas() {
@@ -228,10 +241,10 @@
             prog.textContent = `Generando imagen ${i+1} de ${slips.length}...`;
             const nombre  = slips[i].querySelectorAll('.s-valor')[0].textContent.trim();
             const canvas  = await capturar(i);
-            const link    = document.createElement('a');
-            link.download = `S89_${String(i+1).padStart(2,'0')}_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`;
-            link.href     = canvas.toDataURL('image/png');
-            link.click();
+            guardarImagen(
+                `S89_${String(i+1).padStart(2,'0')}_${nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ0-9 ]/g,'_')}.png`,
+                canvas.toDataURL('image/png')
+            );
             await new Promise(r => setTimeout(r, 700));
         }
         prog.textContent = `✔ ${slips.length} imágenes descargadas`;
