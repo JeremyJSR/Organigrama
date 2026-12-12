@@ -1,15 +1,30 @@
 {
   "name": "organigrama",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Organizador local de participantes y asignaciones semanales para la reunión Vida y Ministerio Cristianos",
+  "main": "app.js",
+  "private": true,
   "scripts": {
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "node --check app.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "organigrama",
+    "local-first",
+    "sqlite",
+    "express",
+    "ejs",
+    "capacitor"
+  ],
+  "author": "Jeremy JSR",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JeremyJSR/Organigrama.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "commonjs",
   "dependencies": {
     "better-sqlite3": "^12.9.0",
