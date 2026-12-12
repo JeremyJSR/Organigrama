@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organigrama</title>
+    <style>
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f2f5;
+            color: #333;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .caja { text-align: center; padding: 32px; max-width: 420px; }
+        .spinner {
+            width: 42px; height: 42px; margin: 0 auto 18px;
+            border: 4px solid #d7dde4; border-top-color: #007bff;
+            border-radius: 50%; animation: girar 1s linear infinite;
+        }
+        @keyframes girar { to { transform: rotate(360deg); } }
+        h1 { font-size: 1.2rem; margin: 0 0 8px; }
+        p { margin: 0; color: #5b6672; font-size: .95rem; line-height: 1.5; }
+        code { background: #e8edf2; padding: 1px 5px; border-radius: 4px; }
+        button {
+            margin-top: 18px; padding: 12px 20px; border: 0; border-radius: 10px;
+            background: #007bff; color: #fff; font-weight: 600; font-size: 1rem;
+        }
+        .error .spinner { display: none; }
+    </style>
+</head>
+<body>
+    <div class="caja" id="caja">
+        <div class="spinner"></div>
+        <h1>Iniciando Organigrama…</h1>
+        <p id="mensaje">Arrancando el servidor local. La primera vez puede tardar unos segundos.</p>
+    </div>
+    <script>
+        const PUERTO = 3000;
+        const DESTINO = 'http://127.0.0.1:' + PUERTO + '/organigrama';
+        const MAX_INTENTOS = 300; // 300 x 300 ms = 90 segundos
+        let intentos = 0;
+
+        const caja = document.getElementById('caja');
+        const mensaje = document.getElementById('mensaje');
+
+        async function esperar() {
+            intentos++;
+            try {
+                await fetch('http://127.0.0.1:' + PUERTO + '/health', {
+                    mode: 'no-cors',
+                    cache: 'no-store'
+                });
+                location.replace(DESTINO);
+            } catch (e) {
+                if (intentos >= MAX_INTENTOS) {
+                    caja.classList.add('error');
+                    mensaje.innerHTML = 'El servidor local no respondió.<br>Revisa el log con <code>adb logcat</code> o vuelve a intentarlo.';
+                    const boton = document.createElement('button');
+                    boton.textContent = 'Reintentar';
+                    boton.onclick = () => location.reload();
+                    caja.appendChild(boton);
+                    return;
+                }
+                if (intentos % 10 === 0) {
+                    mensaje.textContent = 'Seguimos esperando al servidor local… (' + intentos + ')';
+                }
+                setTimeout(esperar, 300);
+            }
+        }
+
+        esperar();
+    </script>
+</body>
+</html>
