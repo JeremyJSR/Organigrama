@@ -110,8 +110,7 @@ actualización. Por eso la base **nunca** se guarda dentro del proyecto Node.
 - La copia automática en la nube de Android está desactivada
   (`android:allowBackup="false"`): los datos solo salen del teléfono cuando tú
   descargas un respaldo `.db`.
-- La APK se compila solo para `arm64-v8a` (el Motorola Edge 60 Fusion y la
-  mayoría de teléfonos actuales).
+- La APK se compila solo para `arm64-v8a` (la mayoría de teléfonos actuales).
 - En `127.0.0.1` Capacitor no inyecta su bridge JS; sus eventos de ciclo de vida
   pueden dejar un aviso `triggerEvent` en `adb logcat`. No afecta a la app:
   las descargas se resuelven con código nativo propio.
