@@ -177,6 +177,7 @@ if ($Probar) {
     $env:ORGANIGRAMA_NO_OPEN = '1'
     $env:ORGANIGRAMA_SILENT_ERRORS = '1'
     $env:ORGANIGRAMA_AUTOEXIT_MS = '6000'
+    $env:ORGANIGRAMA_MUTEX = 'Local\OrganigramaPrueba_' + [Guid]::NewGuid().ToString('N')
     $proceso = $null
     try {
         $proceso = Start-Process (Join-Path $carpeta 'Organigrama.exe') -PassThru
@@ -202,7 +203,7 @@ if ($Probar) {
         Write-Output ('  Prueba OK: sqlite=' + $salud.sqlite + ' node=' + $salud.node + ' auto-cierre=' + $proceso.HasExited)
     } finally {
         if ($proceso -and -not $proceso.HasExited) { Stop-Process -Id $proceso.Id -Force -ErrorAction SilentlyContinue }
-        foreach ($variable in @('ORGANIGRAMA_DATA_DIR', 'ORGANIGRAMA_PORT', 'ORGANIGRAMA_NO_OPEN', 'ORGANIGRAMA_SILENT_ERRORS', 'ORGANIGRAMA_AUTOEXIT_MS')) {
+        foreach ($variable in @('ORGANIGRAMA_DATA_DIR', 'ORGANIGRAMA_PORT', 'ORGANIGRAMA_NO_OPEN', 'ORGANIGRAMA_SILENT_ERRORS', 'ORGANIGRAMA_AUTOEXIT_MS', 'ORGANIGRAMA_MUTEX')) {
             Remove-Item ('Env:' + $variable) -ErrorAction SilentlyContinue
         }
         Start-Sleep -Milliseconds 800

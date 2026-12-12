@@ -14,6 +14,7 @@
 //   ORGANIGRAMA_NO_OPEN=1     no abrir el navegador automaticamente
 //   ORGANIGRAMA_SILENT_ERRORS=1  no mostrar dialogos de error (solo registro)
 //   ORGANIGRAMA_AUTOEXIT_MS   cerrar solo tras N milisegundos
+//   ORGANIGRAMA_MUTEX         nombre del mutex (para pruebas aisladas)
 
 using System;
 using System.Diagnostics;
@@ -35,7 +36,10 @@ namespace Organigrama
 {
     internal static class Programa
     {
-        private const string NombreMutex = "Local\\OrganigramaLanzador_v1";
+        // ORGANIGRAMA_MUTEX permite aislar las pruebas del build de una copia
+        // real que el usuario tenga abierta en ese momento.
+        private static readonly string NombreMutex =
+            Environment.GetEnvironmentVariable("ORGANIGRAMA_MUTEX") ?? "Local\\OrganigramaLanzador_v1";
 
         [STAThread]
         private static int Main(string[] args)
