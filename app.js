@@ -22,6 +22,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Comprobación de vida para el lanzador.
 app.get('/health', (req, res) => res.json({
     ok: true,
+    app: 'organigrama',
     pid: process.pid,
     node: process.version,
     db: DB_PATH,
@@ -670,11 +671,19 @@ app.post('/copia-seguridad/importar', async (req, res) => {
 const HOST = process.env.ORGANIGRAMA_HOST || '0.0.0.0';
 const PORT = Number(process.env.ORGANIGRAMA_PORT || 3000);
 
+// En Windows, si otro proceso ya ocupa el puerto con SO_REUSEADDR, Node puede
+// emitir 'listening' y a continuación el error EADDRINUSE. Retrasamos el aviso
+// de arranque para no anunciar un servidor que va a cerrarse de inmediato.
+let arranqueFallido = false;
+
 const servidor = app.listen(PORT, HOST, () => {
-    console.log(`Servidor listo en http://${HOST}:${PORT}/organigrama`);
+    setTimeout(() => {
+        if (!arranqueFallido) console.log(`Servidor listo en http://${HOST}:${PORT}/organigrama`);
+    }, 250);
 });
 
 servidor.on('error', (error) => {
+    arranqueFallido = true;
     if (error.code === 'EADDRINUSE') {
         console.error(`El puerto ${PORT} ya está en uso. ¿Hay otra copia de Organigrama abierta?`);
         process.exit(2);
@@ -682,3 +691,16 @@ servidor.on('error', (error) => {
     console.error(error);
     process.exit(1);
 });
+
+// El lanzador de escritorio mantiene abierta la entrada estándar del proceso.
+// Si el lanzador se cierra (incluso de forma inesperada), la tubería se cierra
+// y apagamos el servidor para no dejar un proceso huérfano ocupando el puerto.
+if (process.env.ORGANIGRAMA_EXIT_ON_STDIN_END === '1') {
+    process.stdin.resume();
+    const apagar = () => {
+        console.log('El lanzador se ha cerrado; apagando el servidor.');
+        process.exit(0);
+    };
+    process.stdin.on('end', apagar);
+    process.stdin.on('close', apagar);
+}

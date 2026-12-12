@@ -35,3 +35,9 @@ mobile/www/nodejs/public/
 
 # Log de compilación
 mobile/build-release.log
+
+# Escritorio: artefactos de compilación y paquetes
+desktop/build/
+desktop/dist/
+Organigrama-*-win-x64.zip
+Organigrama-*-win-x64.zip.sha256

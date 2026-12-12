@@ -1,0 +1,152 @@
+ORGANIGRAMA - VERSION DE ESCRITORIO PARA WINDOWS
+================================================
+
+Todo funciona sin conexión a internet y sin instalar nada más.
+
+
+1. QUE ES
+---------
+Organigrama es una aplicación local: se abre en tu navegador habitual y los
+datos se guardan en tu equipo. No es una web de internet y nadie más ve tus
+datos.
+
+
+2. COMO EMPEZAR (LEE ESTO PRIMERO)
+----------------------------------
+1) Descomprime TODO el contenido del ZIP en una carpeta tuya:
+   - el Escritorio,
+   - Documentos, o
+   - un USB.
+
+2) NO ejecutes Organigrama.exe desde dentro del ZIP (Vista previa): primero
+   hay que descomprimir.
+
+3) NO hace falta instalar Node.js ni ningún otro programa.
+
+4) NO necesitas permisos de administrador. Evita carpetas del sistema como
+   C:\Program Files: la aplicación está pensada para funcionar en tu carpeta
+   de usuario.
+
+5) Haz doble clic en Organigrama.exe. Se abrirá tu navegador en:
+   http://127.0.0.1:3000/organigrama
+
+6) Aparecerá un icono de Organigrama en la bandeja del sistema (junto al
+   reloj). Desde ahí puedes:
+   - Abrir Organigrama
+   - Abrir la carpeta de datos
+   - Abrir la carpeta de registros
+   - Salir
+
+
+3. QUE CONTIENE LA CARPETA
+--------------------------
+Organigrama.exe     Lanzador (abre la aplicación y la bandeja)
+runtime\node.exe    Motor interno de la aplicación
+app\                Programa (páginas, estilos y lógica)
+LEEME.txt           Este archivo
+
+No borres ni muevas archivos sueltos de runtime\ ni de app\: la aplicación
+los necesita para arrancar.
+
+
+4. DONDE ESTAN TUS DATOS
+------------------------
+Los datos NO se guardan dentro de la carpeta del programa, sino en:
+
+   %APPDATA%\Organigrama
+
+Que normalmente es:
+
+   C:\Users\TU_USUARIO\AppData\Roaming\Organigrama
+
+Ahí encontrarás:
+   organigrama.db   Base de datos con participantes, semanas e historial
+   respaldos\       Copias de seguridad
+   logs\            Registros de arranque y errores
+
+Forma fácil de abrirla: icono de la bandeja -> "Abrir carpeta de datos".
+
+Al guardarse fuera de la carpeta del programa, tus datos sobreviven cuando
+actualizas la aplicación o mueves la carpeta a otro sitio.
+
+
+5. PRIMER ARRANQUE: IMPORTACION AUTOMATICA
+------------------------------------------
+Si junto a Organigrama.exe hay un archivo organigrama.db (por ejemplo, de la
+versión anterior con los .bat), en el primer arranque se copia automáticamente
+a %APPDATA%\Organigrama. También se copian los respaldos .db que haya junto al
+ejecutable.
+
+- El organigrama.db original NO se borra.
+- Si ya existen datos en %APPDATA%\Organigrama, no se sobrescriben.
+- La importación solo se hace una vez (se deja una marca .importacion-inicial).
+
+
+6. ACTUALIZAR A UNA VERSION NUEVA
+---------------------------------
+1) En la bandeja del sistema, elige "Salir".
+2) Descomprime la nueva versión en la MISMA carpeta, sobrescribiendo los
+   archivos cuando pregunte.
+3) Abre de nuevo Organigrama.exe.
+
+Tus datos de %APPDATA%\Organigrama no se tocan. Antes de actualizar conviene
+hacer una copia de seguridad desde la propia aplicación.
+
+
+7. COPIAS DE SEGURIDAD
+----------------------
+- Desde la aplicación: menú "Copia de seguridad". Puedes descargar la base de
+  datos y restaurar una copia.
+- En disco: %APPDATA%\Organigrama\respaldos
+
+Guarda de vez en cuando una copia en otro sitio (USB, nube, etc.).
+
+
+8. COMO CERRARLA
+----------------
+Bandeja del sistema -> "Salir".
+
+Si cierras solo la pestaña del navegador, el servidor seguirá funcionando en
+segundo plano. Para apagarlo del todo, usa siempre "Salir" en la bandeja.
+
+
+9. REQUISITOS
+-------------
+- Windows 10 u 11 de 64 bits.
+- Navegador actualizado (Edge, Chrome, Firefox...).
+- No requiere internet ni permisos de administrador.
+- Usa el puerto local 3000 en 127.0.0.1 (solo tu equipo).
+
+
+10. PROBLEMAS FRECUENTES
+------------------------
+- "Windows protegió tu PC" (SmartScreen):
+  Pulsa "Más información" -> "Ejecutar de todas formas". Esta versión no está
+  firmada digitalmente; es normal la primera vez.
+
+- El navegador no se abre solo:
+  Ábrelo tú y entra en http://127.0.0.1:3000/organigrama
+
+- "El puerto 3000 ya está en uso":
+  Otro programa (u otra copia de Organigrama) está usando ese puerto. Cierra
+  la otra copia desde su bandeja o cambia el programa que lo ocupa.
+
+- La aplicación no arranca:
+  Revisa el registro en %APPDATA%\Organigrama\logs\lanzador.log
+  Ahí se explica el motivo (archivos que faltan, puerto ocupado, etc.).
+
+- El antivirus tarda la primera vez:
+  Es normal mientras analiza runtime\node.exe. Las siguientes veces arranca
+  más rápido.
+
+- No descomprimas solo Organigrama.exe: necesita las carpetas runtime\ y app\.
+
+
+11. DESINSTALAR
+---------------
+1) Bandeja -> "Salir".
+2) Borra la carpeta donde descomprimiste el programa.
+
+Opcional: si además quieres borrar TODOS los datos, elimina también
+%APPDATA%\Organigrama. Haz antes una copia de seguridad: esa carpeta contiene
+tu base de datos y tus respaldos.
